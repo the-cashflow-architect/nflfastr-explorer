@@ -210,13 +210,40 @@ def test_index_card_without_a_standings_row_carries_no_record(built_loader):
     assert cards["KC"]["record"]["w"] == 2
 
 
-def test_index_defaults_to_the_latest_completed_season(built_loader):
+def test_index_defaults_to_the_newest_season_with_a_result(built_loader):
     payload = repo.team_index(loader=built_loader)
     assert payload["season"] == max(FIXTURE_SEASONS)
     assert payload["window"] == {
         "first_season": sources.FIRST_SEASON,
         "last_season": max(FIXTURE_SEASONS),
     }
+
+
+def test_index_opens_on_a_season_under_way_and_says_so(built_loader):
+    """Mid-season the page must open on this season, not last year's final table.
+
+    The default was the newest season with a played Super Bowl, so from
+    September to February it opened on the season before — while the home page
+    showed the current one. Both fixture seasons are finished, so this takes the
+    newest one's Super Bowl result away, which is what "under way" looks like.
+    """
+    newest = max(FIXTURE_SEASONS)
+    # Before anything reads standings: they are derived once from the results.
+    built_loader.ensure("games")
+    built_loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = ? AND game_type = 'SB'",
+        [newest],
+    )
+    payload = repo.team_index(loader=built_loader)
+    assert payload["season"] == newest
+    assert payload["season_completed"] is False
+
+    # Before a season's first game it is not "now" yet: the one before it is.
+    built_loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL WHERE season = ?", [newest]
+    )
+    assert repo.team_index(loader=built_loader)["season"] == min(FIXTURE_SEASONS)
 
 
 def test_index_refuses_a_season_outside_the_window(built_loader):

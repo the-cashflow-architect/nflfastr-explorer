@@ -222,18 +222,20 @@ def _round(value: float | None, digits: int = 4) -> float | None:
 
 
 def _default_season(loader: Any) -> int:
-    """The newest season whose Super Bowl has been played.
+    """The newest season with a result — the one under way, once it has a game.
 
-    The same definition `etl/standings.py` uses, and for the same reason: "no
-    unplayed games remain" would leave 2022 permanently in progress, because the
-    cancelled Bills-Bengals game was never played and never will be (SPEC 0.8).
+    This was the newest season whose Super Bowl had been played, so from
+    September to February the Teams page opened on last year's final table while
+    the home page showed this year's. A season with no result yet is not "now":
+    until its first game the previous season still is. The page says whether the
+    season it shows is finished (`season_completed`), which is where that
+    distinction belongs.
     """
     if not _have(loader, "games"):
         return latest_season()
     cur = loader.cursor()
     row = cur.execute(
-        "SELECT max(season) FROM games "
-        "WHERE game_type = 'SB' AND home_score IS NOT NULL"
+        "SELECT max(season) FROM games WHERE home_score IS NOT NULL"
     ).fetchone()
     return int(row[0]) if row and row[0] is not None else latest_season()
 

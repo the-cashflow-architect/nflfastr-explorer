@@ -165,7 +165,7 @@ of the website would put in the store listing the very marks the app leaves out.
 ## Verifying it locally
 
 ```
-cd backend && python -m pytest -q                          # 398 passed
+cd backend && python -m pytest -q                          # 399 passed
 cd frontend && npx tsc -b && npx oxlint --deny-warnings && npm run build
 cd frontend && npm run review                              # every route, real browser
 cd frontend && npm run review:native                       # the iPhone-only paths
