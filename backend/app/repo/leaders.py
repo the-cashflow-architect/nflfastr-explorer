@@ -46,7 +46,9 @@ from .percentiles import (
     Qualification,
     ensure_source,
     first_present,
+    full_season_reference,
     qualification_for,
+    regular_season_under_way,
     resolve_loader,
     table_columns,
     team_games,
@@ -1183,13 +1185,30 @@ def _resolve_qualification(
             for season, count in games.items()
             if count is not None
         }
-        spread = sorted({round(value, 3) for value in by_season.values()})
-        numbers = (
-            f"{spread[0]:g} across a full season"
-            if len(spread) == 1
-            else f"{spread[0]:g} to {spread[-1]:g} across a full season, "
-                 "depending on how many games that season ran"
+        # A season still being played has a lower bar because fewer games have
+        # been played, not because it "ran" fewer: it is named apart from the
+        # finished seasons, or twelve games' volume reads as a full season's.
+        under_way = sorted(
+            season for season in by_season
+            if regular_season_under_way(env.loader, season)
         )
+        finished = sorted(
+            {round(value, 3) for season, value in by_season.items() if season not in under_way}
+        )
+        parts: list[str] = []
+        if len(finished) == 1:
+            parts.append(f"{finished[0]:g} across a full season")
+        elif finished:
+            parts.append(
+                f"{finished[0]:g} to {finished[-1]:g} across a full season, "
+                "depending on how many games that season ran"
+            )
+        for season in under_way:
+            parts.append(
+                f"{by_season[season]:g} for the {games[season]} team games of "
+                f"{season} played so far, a bar that rises each week"
+            )
+        numbers = "; ".join(parts)
         return ResolvedQualification(
             applied=True,
             column=column,
@@ -1201,9 +1220,15 @@ def _resolve_qualification(
             computed_by_us=qualifier.source != "NFL",
         )
 
-    reference = max(seasons)
+    reference = full_season_reference(env.loader, seasons) or max(seasons)
     count = games[reference] or 0
     threshold = qualifier.per_team_game * float(count)
+    # Only reached when the scope holds nothing but the season being played.
+    one_season = (
+        f"the {count} team games of {reference} played so far"
+        if regular_season_under_way(env.loader, reference)
+        else f"a single {count}-game {reference} season"
+    )
     return ResolvedQualification(
         applied=True,
         column=column,
@@ -1211,7 +1236,7 @@ def _resolve_qualification(
         words=(
             f"At least {qualifier.per_team_game:g} {qualifier.noun} per team "
             f"game{applied_to} for one season — {threshold:g} in total, the volume of "
-            f"a single {count}-game {reference} season — {provenance}. The career bar "
+            f"{one_season} — {provenance}. The career bar "
             "is one season's worth rather than a career's, or a long career would be "
             "measured against nobody."
         ),

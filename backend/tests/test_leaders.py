@@ -278,6 +278,55 @@ def test_a_career_threshold_is_one_seasons_worth_and_says_so(built_loader):
     assert "one season's worth" in rule["rule_text"]
 
 
+def _put_the_newest_season_under_way(loader) -> None:
+    """Take 2024's Super Bowl result away: it then has three played weeks, an
+    unplayed fourth and no champion — a regular season still being played."""
+    loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = 2024 AND game_type = 'SB'"
+    )
+
+
+def test_a_career_bar_ignores_a_season_still_being_played(built_loader):
+    """Mid-season the career bar must stay one *finished* season's worth.
+
+    It was set from the newest season in scope, which from September to January
+    is the one under way: fourteen pass attempts after week one, rising all
+    autumn. In September the top of every career rate board was whoever had
+    thrown a dozen passes, and the bar was described as a season's.
+    """
+    _load_box(built_loader)
+    _put_the_newest_season_under_way(built_loader)
+    board = repo.leaderboard("passing", "completion_pct", scope="career", loader=built_loader)
+    rule = board["qualification"]
+    assert rule["threshold"] == pytest.approx(14.0 * 4)  # 2001's four weeks, not 2024's three
+    assert "4-game 2001 season" in rule["rule_text"]
+
+
+def test_a_career_bar_over_only_the_season_under_way_says_so_far(built_loader):
+    _load_box(built_loader)
+    _put_the_newest_season_under_way(built_loader)
+    board = repo.leaderboard(
+        "passing", "completion_pct", scope="career",
+        season_min=2024, season_max=2024, loader=built_loader,
+    )
+    rule = board["qualification"]
+    assert rule["threshold"] == pytest.approx(14.0 * 3)
+    assert "played so far" in rule["rule_text"]
+    assert "3-game 2024 season" not in rule["rule_text"]
+
+
+def test_a_season_under_way_is_not_described_as_a_full_season(built_loader):
+    _load_box(built_loader)
+    _put_the_newest_season_under_way(built_loader)
+    board = repo.leaderboard("passing", "yards_per_attempt", scope="season", loader=built_loader)
+    text = board["qualification"]["rule_text"]
+    assert "56 across a full season" in text
+    assert "42 for the 3 team games of 2024 played so far" in text
+    # The numbers the page reads are unchanged: the season's own bar is still its own.
+    assert board["qualification"]["thresholds_by_season"] == {"2001": 56.0, "2024": 42.0}
+
+
 def test_a_single_game_threshold_is_one_team_game(built_loader):
     _load_box(built_loader)
     board = repo.leaderboard("passing", "yards_per_attempt", scope="game", loader=built_loader)

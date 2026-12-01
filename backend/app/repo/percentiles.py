@@ -258,6 +258,46 @@ def team_games(loader: Any, season: int) -> int | None:
     return int(row[0]) if row and row[0] else None
 
 
+def regular_season_under_way(loader: Any, season: int) -> bool:
+    """Whether this season's regular season is still being played.
+
+    Unplayed regular-season games remain and no Super Bowl has been played. Both
+    halves are needed: 2022's cancelled Bills-Bengals game is an unplayed row
+    forever, and only its played Super Bowl says that season is over. A season
+    with no result at all is not under way either — it has not started.
+    """
+    if not loader.table_exists("games"):
+        return False
+    row = loader.cursor().execute(
+        """
+        SELECT count(*) FILTER (WHERE game_type = 'REG' AND home_score IS NOT NULL),
+               count(*) FILTER (WHERE game_type = 'REG' AND home_score IS NULL),
+               count(*) FILTER (WHERE game_type = 'SB' AND home_score IS NOT NULL)
+        FROM games WHERE season = ?
+        """,
+        [season],
+    ).fetchone()
+    played, unplayed, super_bowls = row or (0, 0, 0)
+    return bool(played) and bool(unplayed) and not super_bowls
+
+
+def full_season_reference(loader: Any, seasons: Sequence[int]) -> int | None:
+    """The season whose length sets a "one season's worth" bar for these seasons.
+
+    The newest one whose regular season is finished. It was simply the newest,
+    which from September to January is the one being played: a career board's
+    minimum was one game's volume in week one and crept up all autumn, so in
+    September the top of every career rate board was whoever had thrown a dozen
+    passes. Only a scope holding nothing but the season under way falls back to it.
+    """
+    if not seasons:
+        return None
+    for season in sorted(seasons, reverse=True):
+        if not regular_season_under_way(loader, season):
+            return season
+    return max(seasons)
+
+
 @dataclass(frozen=True)
 class ResolvedQualification:
     column: str | None
@@ -285,7 +325,9 @@ def resolve_qualification(
     if column is None:
         rule = _GAMES_QUALIFIER
         column = first_present(columns, rule.columns)
-    reference_season = season if season is not None else (max(seasons_in_scope) if seasons_in_scope else None)
+    reference_season = (
+        season if season is not None else full_season_reference(loader, seasons_in_scope)
+    )
     games = team_games(loader, reference_season) if reference_season is not None else None
     if column is None or games is None:
         return ResolvedQualification(
@@ -307,12 +349,19 @@ def resolve_qualification(
         f"in {season}" if season is not None
         else "over the seasons in scope, measured as one qualifying season's worth"
     )
+    # A season still being played has not run a "season" of games yet, and its
+    # bar rises with every week. Say so rather than call twelve games a season.
+    volume = (
+        f"{threshold:g} for the {games} team games played so far"
+        if regular_season_under_way(loader, reference_season)
+        else f"{threshold:g} across a {games}-game team season"
+    )
     return ResolvedQualification(
         column=column,
         threshold=threshold,
         words=(
             f"At least {rule.per_team_game:g} {rule.noun} per team game "
-            f"({threshold:g} across a {games}-game team season) {scope_words} — {provenance}."
+            f"({volume}) {scope_words} — {provenance}."
         ),
         computed_by_us=rule.source != "NFL",
     )
