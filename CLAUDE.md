@@ -98,9 +98,10 @@ derived tables are current.
 In production the API has no disk, so Render runs that job inside `gridiron-api`'s build step
 and the database ships with the deploy. **The live data is exactly as old as the API's last
 deploy.** `/api/coverage` reports that as `data_refreshed_at`, the only date a page may print
-as "updated" — `generated_at` is the moment of asking and is always today. Nothing redeploys
-on a schedule yet (the "Keep the data current during the season" card in Profusia), so a
-quiet repository means a stale site.
+as "updated" — `generated_at` is the moment of asking and is always today.
+`.github/workflows/refresh-data.yml` keeps it current: every Tuesday it commits the time to
+`backend/data-refresh.txt` on `main`, which is what makes Render redeploy. Those commits are
+the refresh log; if they stop, the site goes stale.
 
 Both fixture seasons are finished. Anything that behaves differently in a season under way —
 which week or season a page opens on — the fixture cannot show by itself: take results off

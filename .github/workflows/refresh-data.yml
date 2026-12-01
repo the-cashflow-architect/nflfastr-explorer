@@ -1,0 +1,42 @@
+name: Refresh data
+
+# The API has no disk. Its database is built during the host's build step and
+# ships inside the deploy, so "refresh the data" and "redeploy" are the same
+# act — and the host redeploys whenever main moves. Nothing moved main for two
+# months of the 2026 season, and the site sat on September's figures the whole
+# time. This moves main once a week by recording when the refresh was asked for.
+#
+# Tuesday, mid-morning US Eastern: nflverse publishes overnight, after the
+# Monday night game. Year-round rather than in-season only, because rosters,
+# the draft and the schedule all change in the months without games.
+#
+# A push made by a workflow does not start other workflows, so this does not
+# re-run CI; the tests ran on the commit that last changed code.
+
+on:
+  schedule:
+    - cron: "17 15 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Record the refresh and move main
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > backend/data-refresh.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/data-refresh.txt
+          git commit -m "Refresh the data ($(date -u +%Y-%m-%d))"
+          git push origin HEAD:main
