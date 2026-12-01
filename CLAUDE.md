@@ -76,7 +76,7 @@ chart idioms and no pie charts. Full detail in `docs/SPEC.md` section 6.
 
 Three gates, in order, and the third is the one that catches what matters:
 
-    cd backend && python -m pytest -q          # 414 tests, no network
+    cd backend && python -m pytest -q          # 418 tests, no network
     cd frontend && npx tsc -b && npx oxlint --deny-warnings && npm run build
     cd frontend && npm run review              # a real browser over every route
 

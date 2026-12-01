@@ -101,6 +101,15 @@ DOWNLOAD_RETRIES = _int_env("DOWNLOAD_RETRIES", 4)
 # Serving keeps the short number: a visitor's request must not hang for a minute.
 DOWNLOAD_BUILD_RETRIES = _int_env("DOWNLOAD_BUILD_RETRIES", 7)
 
+# How many times the build goes back for whatever failed, and how long it waits
+# first. The same evening, a second deploy lost three different files to 500s,
+# one of them for longer than the minute above — and every one answered
+# normally a few minutes later. A source that fails on one season has loaded
+# the seasons before it, so going back fetches only what is missing; that is
+# cheap, and it is the difference between a late build and no build.
+BUILD_RESUME_PASSES = _int_env("BUILD_RESUME_PASSES", 3)
+BUILD_RESUME_PAUSE = _int_env("BUILD_RESUME_PAUSE", 60)
+
 # Hard ceiling on an export. Without this, an unfiltered play-by-play export
 # materialises the entire table in memory and takes the process down.
 EXPORT_MAX_ROWS = _int_env("EXPORT_MAX_ROWS", 100_000)

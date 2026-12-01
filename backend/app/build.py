@@ -19,7 +19,7 @@ import sys
 import time
 
 from . import sources
-from .config import latest_season
+from .config import BUILD_RESUME_PASSES, BUILD_RESUME_PAUSE, latest_season
 from .etl import derived
 from .loader import Loader
 
@@ -115,12 +115,49 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 logger.info("%s ready in %.0fs", source_id, time.monotonic() - step)
 
+        # Go back for whatever failed. A file that answers 500 for a minute
+        # answers normally a few minutes later, and `ensure` resumes: the seasons
+        # a source did load are current, so only the missing ones are fetched.
+        # Before the derived tables, so they are built once, over everything.
+        for attempt in range(1, BUILD_RESUME_PASSES + 1):
+            if not failed:
+                break
+            logger.warning(
+                "Going back for %s in %ss (pass %s of %s)",
+                ", ".join(failed), BUILD_RESUME_PAUSE, attempt, BUILD_RESUME_PASSES,
+            )
+            time.sleep(BUILD_RESUME_PAUSE)
+            still_failed: list[str] = []
+            for source_id in failed:
+                try:
+                    loader.ensure(source_id, through=through)
+                except Exception:
+                    logger.exception("Still could not build %s", source_id)
+                    still_failed.append(source_id)
+                else:
+                    logger.info("%s ready on pass %s", source_id, attempt)
+            failed = still_failed
+
     # Derived tables are not optional extras. Standings, search and every summary
     # that carries a season we do not keep plays for live here, so a deployment
     # that fetched sources and stopped has a working API over an empty product.
     if not args.sources_only:
         step = time.monotonic()
         outcomes = derived.build_all(loader)
+        # The play-derived tables fetch older seasons as they go, so they can
+        # lose a file too. What was built is current and is skipped on the way back.
+        for attempt in range(1, BUILD_RESUME_PASSES + 1):
+            if "failed" not in outcomes.values():
+                break
+            logger.warning(
+                "Going back for derived tables in %ss (pass %s of %s)",
+                BUILD_RESUME_PAUSE, attempt, BUILD_RESUME_PASSES,
+            )
+            time.sleep(BUILD_RESUME_PAUSE)
+            outcomes = {**outcomes, **{
+                name: outcome for name, outcome in derived.build_all(loader).items()
+                if outcomes.get(name) == "failed"
+            }}
         for name, outcome in outcomes.items():
             logger.info("derived %s: %s", name, outcome)
             if outcome == "failed":
