@@ -1474,6 +1474,8 @@ export interface components {
             postseason_w: number;
             /** Seasons */
             seasons: number;
+            /** Seasons Decided */
+            seasons_decided?: number | null;
             /** Super Bowls */
             super_bowls: number;
             /** T */

@@ -900,3 +900,36 @@ def test_a_season_with_no_games_answers_honestly(built_loader):
     assert payload["groups"] == []
     assert payload["note"] == "No games have been played in this season yet."
     assert repo.team_season_record("KC", 2026, loader=built_loader) is None
+
+
+def test_accumulating_figures_are_ranked_per_game_not_on_totals():
+    """A club is not ranked down for having had its bye.
+
+    During a season the clubs have not all played the same number of games, and
+    ranking totals put nineteen of thirty-two clubs in the wrong scoring place
+    in early December 2026. Rates are unaffected; with equal games nothing moves.
+    """
+    from app.repo import standings as standings_repo
+
+    def club(team, games, pf, pa, srs):
+        return {"team": team, "games": games, "pf": pf, "pa": pa, "diff": pf - pa,
+                "pct": 0.5, "srs": srs, "osrs": 0.0, "dsrs": 0.0, "sos": 0.0,
+                "pythagorean_wins": games / 2}
+
+    rows = [
+        club("TWELVE", 12, 300, 240, 1.0),   # 25.0 scored, 20.0 allowed a game
+        club("ELEVEN", 11, 290, 209, 2.0),   # 26.4 scored, 19.0 allowed a game
+    ]
+    standings_repo._add_ranks(rows)
+    by_team = {row["team"]: row["ranks"] for row in rows}
+    assert by_team["ELEVEN"]["pf"] == 1 and by_team["TWELVE"]["pf"] == 2
+    assert by_team["ELEVEN"]["pa"] == 1 and by_team["TWELVE"]["pa"] == 2
+    # Half a win a game each: level, though one has played more games.
+    assert by_team["ELEVEN"]["pythagorean_wins"] == by_team["TWELVE"]["pythagorean_wins"] == 1
+    # A rating is already per game and is ranked as it stands.
+    assert by_team["ELEVEN"]["srs"] == 1 and by_team["TWELVE"]["srs"] == 2
+
+    # Equal games: exactly the order of the totals.
+    level = [club("A", 17, 400, 300, 0.0), club("B", 17, 380, 310, 0.0)]
+    standings_repo._add_ranks(level)
+    assert [row["ranks"]["pf"] for row in level] == [1, 2]

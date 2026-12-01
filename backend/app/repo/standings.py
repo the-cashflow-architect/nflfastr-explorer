@@ -23,6 +23,7 @@ from typing import Any, Iterable, Literal, Sequence
 
 from ..deps import get_loader
 from ..etl import alignment, standings as standings_etl
+from .percentiles import regular_season_under_way
 from ..etl.standings import (
     DIVISION_TIEBREAK_RULES,
     FORMULAS,
@@ -196,17 +197,36 @@ def _fetch(loader, where: str, params: Sequence[Any]) -> list[dict[str, Any]]:
     return [_row_to_dict(row) for row in rows]
 
 
+#: Figures that grow with every game played. Ranking their totals ranks a club
+#: down for having had its bye: in a season under way the clubs have not all
+#: played the same number of games, and in early December 2026 nineteen of the
+#: thirty-two scoring ranks were wrong for it. So these are compared per game.
+#: Where every club has played the same number, that is the same order.
+_RANKED_PER_GAME: frozenset[str] = frozenset({"pf", "pa", "diff", "pythagorean_wins"})
+
+
+def _rank_basis(row: dict[str, Any], key: str) -> float | None:
+    """The number a club is ranked on for `key`: per game where it accumulates."""
+    value = row.get(key)
+    if value is None:
+        return None
+    if key not in _RANKED_PER_GAME:
+        return value
+    games = row.get("games")
+    if not games:
+        return None
+    return round(value / games, 9)
+
+
 def _add_ranks(rows: Iterable[dict[str, Any]]) -> None:
     """Rank each team against the rest of its league-season, ties sharing a rank."""
     rows = list(rows)
     for key, high_is_first in _RANKED:
-        values = sorted(
-            {row[key] for row in rows if row.get(key) is not None},
-            reverse=high_is_first,
-        )
+        basis = [_rank_basis(row, key) for row in rows]
+        values = sorted({b for b in basis if b is not None}, reverse=high_is_first)
         position = {value: index + 1 for index, value in enumerate(values)}
-        for row in rows:
-            row.setdefault("ranks", {})[key] = position.get(row.get(key))
+        for row, b in zip(rows, basis):
+            row.setdefault("ranks", {})[key] = None if b is None else position[b]
 
 
 def _order(rows: Sequence[dict[str, Any]], *, by_seed: bool) -> list[dict[str, Any]]:
@@ -385,9 +405,17 @@ def franchise_history(team: str, *, loader: Any = None) -> dict[str, Any]:
     wins = sum(row["w"] for row in rows)
     losses = sum(row["l"] for row in rows)
     ties = sum(row["t"] for row in rows)
-    playoff_seasons = [row for row in rows if row["made_playoffs"]]
-    best = max(rows, key=lambda r: r["diff"], default=None)
-    worst = min(rows, key=lambda r: r["diff"], default=None)
+    # A season still being played has not been decided: it cannot yet be a
+    # playoff season, and its point differential is twelve games' against
+    # everyone else's seventeen. It stays in the record and the year-by-year
+    # table; it is left out of the claims only a finished season can support.
+    loader = loader or get_loader()
+    decided = [
+        row for row in rows if not regular_season_under_way(loader, row["season"])
+    ]
+    playoff_seasons = [row for row in decided if row["made_playoffs"]]
+    best = max(decided, key=lambda r: r["diff"], default=None)
+    worst = min(decided, key=lambda r: r["diff"], default=None)
     return {
         "team": code,
         "abbr": code,
@@ -396,6 +424,7 @@ def franchise_history(team: str, *, loader: Any = None) -> dict[str, Any]:
         "seasons": rows,
         "summary": {
             "seasons": len(rows),
+            "seasons_decided": len(decided),
             "games": played,
             "w": wins,
             "l": losses,
@@ -404,7 +433,7 @@ def franchise_history(team: str, *, loader: Any = None) -> dict[str, Any]:
             "points_for": sum(row["pf"] for row in rows),
             "points_against": sum(row["pa"] for row in rows),
             "playoff_appearances": len(playoff_seasons),
-            "division_titles": sum(1 for row in rows if row["won_division"]),
+            "division_titles": sum(1 for row in decided if row["won_division"]),
             "postseason_w": sum(row["playoff_wins"] for row in rows),
             "postseason_l": sum(row["playoff_losses"] for row in rows),
             "super_bowls": sum(

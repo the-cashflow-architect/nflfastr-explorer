@@ -3568,6 +3568,17 @@
             "title": "Seasons",
             "type": "integer"
           },
+          "seasons_decided": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasons Decided"
+          },
           "super_bowls": {
             "title": "Super Bowls",
             "type": "integer"

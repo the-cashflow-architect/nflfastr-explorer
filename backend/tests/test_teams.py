@@ -609,3 +609,34 @@ def test_a_relocated_franchise_uses_its_present_day_name(built_loader, monkeypat
     branding = repo._branding(built_loader)
     assert branding["LA"]["name"] == "Los Angeles Rams"
     assert "STL" not in branding
+
+
+def test_team_stat_totals_are_ranked_per_game():
+    totals = {"TWELVE": 3600.0, "ELEVEN": 3520.0, "NOGAMES": 100.0, "NOTOTAL": None}
+    per_game = repo._per_game(totals, {"TWELVE": 12, "ELEVEN": 11, "NOTOTAL": 11})
+    assert per_game["TWELVE"] == 300.0 and per_game["ELEVEN"] == 320.0
+    # No game count, no rank — never a guessed one; and a gap stays a gap.
+    assert per_game["NOGAMES"] is None and per_game["NOTOTAL"] is None
+    ranks, of = repo._rank_map(per_game, high_is_first=True)
+    assert ranks["ELEVEN"] == 1 and ranks["TWELVE"] == 2 and of == 2
+
+
+def test_franchise_claims_leave_out_a_season_still_being_played(built_loader):
+    """Playoff seasons and best/worst season are claims about finished seasons.
+
+    The season under way stays in the record and the year-by-year table. It was
+    also in "14 of 28 seasons" — a season that cannot yet be a playoff season —
+    and its part-season point differential could be named the club's worst.
+    """
+    built_loader.ensure("games")
+    newest = max(FIXTURE_SEASONS)
+    built_loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = ? AND game_type = 'SB'",
+        [newest],
+    )
+    summary = repo.franchise("KC", loader=built_loader)["summary"]
+    assert summary["seasons"] == len(FIXTURE_SEASONS)
+    assert summary["seasons_decided"] == len(FIXTURE_SEASONS) - 1
+    assert summary["best_season"] == min(FIXTURE_SEASONS)
+    assert summary["worst_season"] == min(FIXTURE_SEASONS)

@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useFranchise, type Franchise } from '../../api/endpoints'
+import { useFranchise, useRegularSeasonUnderWay, type Franchise } from '../../api/endpoints'
 import { DataTable, type Column } from '../../components/ui/DataTable'
 import { downloadCsv } from '../../components/ui/downloadCsv'
 import { CollegeLink, PlayerLink } from '../../components/ui/EntityLink'
-import { ComputedByUs, EraBadge } from '../../components/ui/Honesty'
+import { ComputedByUs, EraBadge, SoFar } from '../../components/ui/Honesty'
 import { PageHeader, Section, Segmented, Tile, TileRow } from '../../components/ui/Page'
 import { QueryBoundary } from '../../components/ui/QueryBoundary'
 import { useAnchorScroll } from '../../components/ui/useAnchorScroll'
@@ -86,7 +86,13 @@ function FranchiseBody({ data, abbr }: { data: Franchise; abbr: string }) {
         <Tile
           label="Playoff seasons"
           value={num(summary.playoff_appearances)}
-          context={`of ${summary.seasons} seasons · ${plural(summary.division_titles, 'division title')}`}
+          context={`of ${
+            // A season still being played cannot be a playoff season yet, so it
+            // is not in the count this is out of — and the tile says so.
+            summary.seasons_decided != null && summary.seasons_decided < summary.seasons
+              ? `${summary.seasons_decided} finished seasons`
+              : `${summary.seasons} seasons`
+          } · ${plural(summary.division_titles, 'division title')}`}
         />
         <Tile
           label="Postseason"
@@ -189,13 +195,20 @@ function YearByYear({
   showName: boolean
   formulas: Franchise['formulas']
 }) {
+  // The season being played is a running total in a table of finished ones.
+  const underWay = useRegularSeasonUnderWay()
   const columns: Column<SeasonRow>[] = [
     {
       id: 'season',
       header: 'Season',
-      width: '5rem',
+      width: '6rem',
       sortValue: (row) => row.season,
-      render: (row) => <Link to={row.href}>{row.season}</Link>,
+      render: (row) => (
+        <span>
+          <Link to={row.href}>{row.season}</Link>
+          {row.season === underWay ? <SoFar season={row.season} /> : null}
+        </span>
+      ),
     },
     ...(showName
       ? [

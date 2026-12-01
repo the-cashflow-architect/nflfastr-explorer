@@ -116,6 +116,9 @@ class Era(BaseModel):
 
 class FranchiseSummary(BaseModel):
     seasons: int
+    #: Seasons whose regular season is finished. One fewer than `seasons` while
+    #: a season is being played; playoff seasons are counted out of these.
+    seasons_decided: int | None = None
     games: int
     w: int
     l: int

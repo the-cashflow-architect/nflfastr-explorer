@@ -210,6 +210,22 @@ def _rank_map(
     )
 
 
+def _per_game(
+    totals: Mapping[str, float | None], games: Mapping[str, int]
+) -> dict[str, float | None]:
+    """Season totals turned into the per-game figures clubs are ranked on.
+
+    A total grows with every game, and during a season the clubs have not all
+    played the same number: ranking totals ranks a club down for having had its
+    bye. With equal games it is the same order. A club with a total and no game
+    count gets no rank rather than a guessed one.
+    """
+    return {
+        team: (None if value is None or not games.get(team) else round(value / games[team], 9))
+        for team, value in totals.items()
+    }
+
+
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
     """SUM/SUM, or None. Never 0 for "we could not divide" (SPEC 0.7)."""
     if numerator is None or not denominator:
@@ -1059,10 +1075,17 @@ def _ratings(
     return tiles
 
 
-_POINTS_FORMULA = "Sum of this club's final scores in games.csv, regular season."
+_RANKED_PER_GAME = (
+    "Ranked per game played, so a club is not ranked down for having had its bye; "
+    "with equal games that is the same order as ranking the totals."
+)
+_POINTS_FORMULA = (
+    "Sum of this club's final scores in games.csv, regular season. " + _RANKED_PER_GAME
+)
 _POINTS_ALLOWED_FORMULA = (
     "Sum of its opponents' final scores in games.csv, regular season — points "
-    "allowed comes from the scoreboard, never from the team file's def_* columns."
+    "allowed comes from the scoreboard, never from the team file's def_* columns. "
+    + _RANKED_PER_GAME
 )
 
 
@@ -1322,16 +1345,38 @@ def _team_stats(
             [season, code],
         ).fetchone()[0]
 
+        # Games behind each club's totals, for ranking them per game: its own
+        # weekly rows on the produced side, the rows that found an opponent on
+        # the allowed side — the same rows the sums above were taken over.
+        games_played = {
+            team: int(n) for team, n in cur.execute(
+                "SELECT t.team, count(*) FROM team_week t"
+                f" WHERE t.season = ?{regular_t} AND t.team IS NOT NULL GROUP BY t.team",
+                [season],
+            ).fetchall()
+        }
+        games_matched = {
+            team: int(n) for team, n in cur.execute(
+                "SELECT t.team, count(*) FROM team_week t JOIN team_week o"
+                "  ON o.season = t.season AND o.week = t.week"
+                " AND o.team = t.opponent_team AND o.opponent_team = t.team"
+                f" WHERE t.season = ?{regular_week} GROUP BY t.team",
+                [season],
+            ).fetchall()
+        }
+
         for column, label, higher in stats:
             offense_values = {t: v.get(column) for t, v in offense.items()}
             allowed_values = {t: v.get(column) for t, v in allowed.items()}
             if code not in offense_values and code not in allowed_values:
                 continue
-            offense_ranks, offense_of = _rank_map(offense_values, high_is_first=higher)
+            offense_ranks, offense_of = _rank_map(
+                _per_game(offense_values, games_played), high_is_first=higher
+            )
             # A stat that is good to produce is good to prevent, so the allowed
             # column ranks in the opposite direction.
             allowed_ranks, allowed_of = _rank_map(
-                allowed_values, high_is_first=not higher
+                _per_game(allowed_values, games_matched), high_is_first=not higher
             )
             rows.append({
                 "stat": column,

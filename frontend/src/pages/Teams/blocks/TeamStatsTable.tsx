@@ -93,7 +93,9 @@ export function TeamStatsTable({
       emptyMessage="No team stat rows were published for this club in this season."
       caption={
         <>
-          Ranks are 1 of {stats.league_teams} for the season. {stats.method}
+          Ranks are 1 of {stats.league_teams} for the season, on per-game figures: clubs that have played a different
+          number of games — every week of a season under way — are compared fairly, and with equal games it is the
+          same order as the totals shown. {stats.method}
           {stats.allowed_coverage ? ` ${stats.allowed_coverage.note}` : null}
           <ComputedByUs formula={stats.method} anchor="team-allowed" />
         </>
