@@ -27,6 +27,7 @@ from typing import Any
 from .. import sources
 from ..deps import get_loader
 from ..loader import LoadRecord, Loader
+from .percentiles import regular_season_under_way
 
 # What we do not have, and why. Mirrors SPEC.md section 7 ("What we are
 # deliberately not building") so the reasoning behind a missing block lives in
@@ -320,6 +321,19 @@ def _latest_completed_season(loader: Loader) -> int | None:
     return row[0] if row else None
 
 
+def _regular_season_under_way(loader: Loader) -> int | None:
+    """The season whose regular season is being played right now, if one is.
+
+    Narrower than "no Super Bowl yet": in January the regular season is over
+    and its boards are final while the playoffs run. A page marks a season's
+    regular-season figures as unfinished off this, and nothing else.
+    """
+    season = _latest_season_with_games(loader)
+    if season is None or not regular_season_under_way(loader, season):
+        return None
+    return season
+
+
 def build_coverage(loader: Any = None) -> dict[str, Any]:
     """The full `/api/coverage` payload.
 
@@ -351,5 +365,6 @@ def build_coverage(loader: Any = None) -> dict[str, Any]:
         "disk_usage_bytes": loader.disk_usage_bytes(),
         "latest_completed_season": _latest_completed_season(loader),
         "latest_season_with_games": _latest_season_with_games(loader),
+        "regular_season_under_way": _regular_season_under_way(loader),
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }

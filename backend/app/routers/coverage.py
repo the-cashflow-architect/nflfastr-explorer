@@ -66,6 +66,9 @@ class CoverageResponse(BaseModel):
     #: conflates them claims coverage of a season barely under way.
     latest_completed_season: int | None = None
     latest_season_with_games: int | None = None
+    #: The season whose regular season is still being played, or null. Its rows
+    #: sit beside finished seasons on boards and career tables, and are marked.
+    regular_season_under_way: int | None = None
     disk_usage_bytes: int | None = None
     #: When this answer was written — always "just now". Never print it as the
     #: age of the data; that is the next field.

@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom'
 import { DataTable, type Column } from '../../../components/ui/DataTable'
 import { downloadCsv } from '../../../components/ui/downloadCsv'
 import { SeasonLink, TeamLink } from '../../../components/ui/EntityLink'
+import { SoFar } from '../../../components/ui/Honesty'
 import { num, percent } from '../../../design/format'
-import type { PlayerHub } from '../../../api/endpoints'
+import { useRegularSeasonUnderWay, type PlayerHub } from '../../../api/endpoints'
 
 /**
  * The season-by-season table, for the regular season and — in the same shape —
@@ -67,6 +68,8 @@ export function CareerTable({
   seasonScope: string
   csvName: string
 }) {
+  // The row for a season still being played is a running total beside final ones.
+  const underWay = useRegularSeasonUnderWay()
   const rows: View[] = block.rows.map((row, index) => ({
     key: `${row.season}-${row.team_label ?? row.team ?? 'combined'}-${index}`,
     season: row.season,
@@ -103,7 +106,12 @@ export function CareerTable({
         row.total ? (
           <span>{`${block.total.first_season}–${block.total.last_season}`}</span>
         ) : (
-          <SeasonLink season={row.season} />
+          <span>
+            <SeasonLink season={row.season} />
+            {seasonScope === 'regular' && row.season !== null && row.season === underWay ? (
+              <SoFar season={row.season} />
+            ) : null}
+          </span>
         ),
     },
     {

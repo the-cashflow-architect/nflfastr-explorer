@@ -113,6 +113,17 @@ const NOT_SAVED_OFFLINE = new NotSavedOfflineError()
 
 export const useCoverageQuery = () => useReferenceQuery(reference<Coverage>(['coverage'], '/api/coverage'))
 
+/**
+ * The season whose regular season is being played right now, or null.
+ *
+ * Its rows sit beside finished seasons on single-season boards and in career
+ * tables, and a running total next to a final one has to say which it is. It
+ * comes from the same coverage answer the footer already holds, so asking for
+ * it costs no request.
+ */
+export const useRegularSeasonUnderWay = (): number | null =>
+  useCoverageQuery().data?.regular_season_under_way ?? null
+
 /** One search result. Groups arrive in a fixed order and may be empty. */
 export type SearchItem = NonNullable<SearchResults['groups']>[number]['items'][number]
 

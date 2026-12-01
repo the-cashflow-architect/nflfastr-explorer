@@ -1055,6 +1055,8 @@ export interface components {
             latest_season_with_games?: number | null;
             /** Not Building */
             not_building: components["schemas"]["NotBuilding"][];
+            /** Regular Season Under Way */
+            regular_season_under_way?: number | null;
         };
         /**
          * CoverageWindow

@@ -30,6 +30,25 @@ export function EraBadge({
 }
 
 /**
+ * Beside a season that is still being played, wherever its row stands next to
+ * finished seasons. Words, not colour: a value's standing is never carried by hue.
+ */
+export function SoFar({ season }: { season: number }) {
+  // A real space, not a margin: copied text and screen readers get "2026 so far".
+  return (
+    <>
+      {' '}
+      <span
+        className="whitespace-nowrap text-[10px] text-ink-3"
+        title={`${season} is still being played. This row runs through the games so far and will change.`}
+      >
+        so far
+      </span>
+    </>
+  )
+}
+
+/**
  * Marks a number we calculated rather than read from a source, linking to the
  * formula. Anything derived — SRS, Pythagorean wins, percentiles, the
  * snap-share start proxy, fantasy points — carries this or it is passing itself

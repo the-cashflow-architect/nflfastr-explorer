@@ -1948,6 +1948,17 @@
             },
             "title": "Not Building",
             "type": "array"
+          },
+          "regular_season_under_way": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Season Under Way"
           }
         },
         "required": [

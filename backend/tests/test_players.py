@@ -255,6 +255,46 @@ def test_percentiles_scope_to_one_season_when_asked(built_loader):
     assert payload["cohort"]["season"] == LAST
 
 
+def test_career_table_says_when_its_newest_row_is_a_season_still_being_played(built_loader):
+    built_loader.ensure("games")
+    note = players_repo.player_hub(QB, loader=built_loader)["career_regular"]["leader_note"]
+    assert "still being played" not in note
+
+    built_loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = ? AND game_type = 'SB'",
+        [LAST],
+    )
+    note = players_repo.player_hub(QB, loader=built_loader)["career_regular"]["leader_note"]
+    assert f"{LAST} is still being played" in note
+    assert "leading so far" in note
+
+
+def test_career_percentiles_keep_a_full_season_bar_while_a_season_is_played(built_loader):
+    """The career cohort's bar must not shrink to the games played so far.
+
+    It was one season's worth of the *newest* season, which mid-season is the one
+    under way — so every career percentile on the site was measured against a
+    cohort that let in anyone with a few weeks' volume, and changed each week.
+    """
+    built_loader.ensure("games")  # the bar is counted out of the schedule
+    finished = percentiles_repo.player_percentiles(QB, loader=built_loader)["cohort"]
+    assert "team season" in finished["qualification"]
+
+    # Take the newest season's Super Bowl away: three weeks played, one to come.
+    built_loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = ? AND game_type = 'SB'",
+        [LAST],
+    )
+    career = percentiles_repo.player_percentiles(QB, loader=built_loader)["cohort"]
+    assert "4-game team season" in career["qualification"]  # the finished season's four weeks
+
+    season = percentiles_repo.player_percentiles(QB, season=LAST, loader=built_loader)["cohort"]
+    assert "3 team games played so far" in season["qualification"]
+    assert "team season" not in season["qualification"]
+
+
 def test_percentile_metric_carries_the_charting_window_it_depends_on(built_loader):
     payload = percentiles_repo.player_percentiles(QB, loader=built_loader)
     cpoe = [m for m in payload["metrics"] if m["id"] == "cpoe"]

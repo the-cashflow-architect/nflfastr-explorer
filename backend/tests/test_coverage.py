@@ -176,6 +176,28 @@ def test_data_refreshed_at_is_the_newest_load_not_the_time_of_asking(built_loade
     assert payload["data_refreshed_at"][:10] != payload["generated_at"][:10]
 
 
+def test_regular_season_under_way_is_named_only_while_it_is_being_played(built_loader):
+    built_loader.ensure("games")
+    # The fixture's newest season has an unplayed week but a played Super Bowl:
+    # over, like 2022 with its cancelled game.
+    assert coverage_repo.build_coverage(loader=built_loader)["regular_season_under_way"] is None
+
+    built_loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = ? AND game_type = 'SB'",
+        [FIXTURE_LAST],
+    )
+    payload = coverage_repo.build_coverage(loader=built_loader)
+    assert payload["regular_season_under_way"] == FIXTURE_LAST
+
+    # Every regular-season game played, Super Bowl still to come: the playoffs.
+    built_loader.conn.execute(
+        "DELETE FROM games WHERE season = ? AND game_type = 'REG' AND home_score IS NULL",
+        [FIXTURE_LAST],
+    )
+    assert coverage_repo.build_coverage(loader=built_loader)["regular_season_under_way"] is None
+
+
 def test_data_refreshed_at_is_null_before_anything_loads(built_loader):
     payload = coverage_repo.build_coverage(loader=built_loader)
     assert payload["data_refreshed_at"] is None

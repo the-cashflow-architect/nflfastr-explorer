@@ -515,6 +515,13 @@ def _career_table(
             "Bolded cells led the league that season. Counting stats only — a rate "
             "leader needs a qualification threshold, which the leaderboards state."
         )
+        # A season being played sits in this table beside finished ones. Its row
+        # is a running total and its bold cells a lead that can still change.
+        if percentiles.regular_season_under_way(loader, seasons[-1]):
+            payload["leader_note"] += (
+                f" {seasons[-1]} is still being played: its row runs through the "
+                "games so far, and bold there means leading so far."
+            )
     if not stats:
         payload["note"] = (
             "The season stats file carries no columns for this position group, so "

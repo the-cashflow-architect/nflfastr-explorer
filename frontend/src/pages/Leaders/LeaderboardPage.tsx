@@ -1,9 +1,15 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useLeaderboard, useLeadersIndex, useTeamIndex, type Leaderboard } from '../../api/endpoints'
+import {
+  useLeaderboard,
+  useLeadersIndex,
+  useRegularSeasonUnderWay,
+  useTeamIndex,
+  type Leaderboard,
+} from '../../api/endpoints'
 import { DataTable, type Column } from '../../components/ui/DataTable'
 import { downloadCsv } from '../../components/ui/downloadCsv'
 import { canDownload } from '../../lib/native'
-import { ComputedByUs, EraBadge } from '../../components/ui/Honesty'
+import { ComputedByUs, EraBadge, SoFar } from '../../components/ui/Honesty'
 import { PageHeader, Segmented, Chip } from '../../components/ui/Page'
 import { QueryBoundary } from '../../components/ui/QueryBoundary'
 import { SeasonLink, TeamLink } from '../../components/ui/EntityLink'
@@ -158,6 +164,11 @@ function Board({
   onPage: (page: number) => void
 }) {
   const teamOptions = flattenTeams(teams)
+  // A single-season board ranks a season still being played against finished
+  // ones. Its rows are marked, and the note appears only when one is on the page.
+  const underWay = useRegularSeasonUnderWay()
+  const soFarOnPage =
+    data.scope === 'season' && underWay !== null && (data.rows ?? []).some((row) => row.season === underWay)
 
   return (
     <>
@@ -267,7 +278,7 @@ function Board({
           <>
             <DataTable
               rows={data.rows ?? []}
-              columns={columns(data)}
+              columns={columns(data, underWay)}
               rowKey={(row, index) => `${row.gsis_id}-${row.season ?? ''}-${row.week ?? ''}-${index}`}
               emptyMessage={data.note ?? 'No player clears these filters.'}
               toolbar={
@@ -289,6 +300,12 @@ function Board({
 
             {data.rules ? (
               <ul className="mt-3 space-y-1 border-t border-line pt-3 text-[11px] leading-4 text-ink-3">
+                {soFarOnPage ? (
+                  <li>
+                    {underWay} is still being played. Its rows, marked “so far”, run through the games played and
+                    will move; every other row is a finished season.
+                  </li>
+                ) : null}
                 {Object.entries(data.rules).map(([key, text]) => (
                   <li key={key}>{text}</li>
                 ))}
@@ -308,7 +325,7 @@ function Board({
   )
 }
 
-function columns(data: Leaderboard): Column<Row>[] {
+function columns(data: Leaderboard, underWay: number | null): Column<Row>[] {
   const cols: Column<Row>[] = [
     {
       id: 'rank',
@@ -369,9 +386,17 @@ function columns(data: Leaderboard): Column<Row>[] {
       {
         id: 'season',
         header: 'Season',
-        width: '5.5rem',
+        width: '6.5rem',
         sortValue: (row) => row.season ?? null,
-        render: (row) => (row.season ? <SeasonLink season={row.season} /> : <span className="text-ink-3">—</span>),
+        render: (row) =>
+          row.season ? (
+            <span>
+              <SeasonLink season={row.season} />
+              {row.season === underWay ? <SoFar season={row.season} /> : null}
+            </span>
+          ) : (
+            <span className="text-ink-3">—</span>
+          ),
       },
       {
         id: 'games',
