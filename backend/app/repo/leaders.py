@@ -1626,6 +1626,14 @@ def _run(
     if "season_type" in columns:
         where.append("t.season_type = ?")
         params.append(SEASON_TYPE)
+    elif "game_id" in columns and env.have("games"):
+        # The play-derived tables hold every game with plays and carry no season
+        # type of their own, so the test above let them through unfiltered:
+        # every EPA, success-rate and CPOE board counted playoff games under a
+        # line reading "Regular season only". In 2025 that put a different
+        # player on top of Total EPA. The schedule says which games count.
+        where.append("t.game_id IN (SELECT game_id FROM games WHERE game_type = ?)")
+        params.append(SEASON_TYPE)
     if stat.role is not None:
         where.append("t.role = ?")
         params.append(stat.role)

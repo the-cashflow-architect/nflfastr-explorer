@@ -20,10 +20,18 @@ export interface QuadrantPoint {
 
 export function QuadrantScatter({
   points,
+  leagueEpa,
   height = 380,
   onSelect,
 }: {
   points: QuadrantPoint[]
+  /**
+   * The league's EPA per play, pooled from totals. One play is one club's
+   * offence and another's defence, so it is the same number on both axes — and
+   * it is not the mean of the clubs' rates, which is what the crosshairs used
+   * to sit on. Without it no crosshairs are drawn rather than a wrong pair.
+   */
+  leagueEpa: number | null | undefined
   height?: number
   onSelect?: (team: string) => void
 }) {
@@ -32,8 +40,7 @@ export function QuadrantScatter({
     return <p className="py-6 text-[13px] text-ink-3">No team ratings for this season yet.</p>
   }
 
-  const avgOffense = points.reduce((sum, p) => sum + p.offense, 0) / points.length
-  const avgDefense = points.reduce((sum, p) => sum + p.defense, 0) / points.length
+  const hasLeague = leagueEpa !== null && leagueEpa !== undefined
   const data = points.map((p) => ({ ...p, y: -p.defense }))
 
   return (
@@ -62,8 +69,8 @@ export function QuadrantScatter({
             label={{ value: 'Better defence ↑', angle: -90, position: 'insideLeft', fill: colors.ink3, fontSize: 10 }}
           />
           <ZAxis range={[400, 400]} />
-          <ReferenceLine x={avgOffense} stroke={colors.line} />
-          <ReferenceLine y={-avgDefense} stroke={colors.line} />
+          {hasLeague ? <ReferenceLine x={leagueEpa} stroke={colors.line} /> : null}
+          {hasLeague ? <ReferenceLine y={-leagueEpa} stroke={colors.line} /> : null}
           <Scatter
             data={data}
             isAnimationActive={false}
@@ -112,7 +119,10 @@ export function QuadrantScatter({
         </ScatterChart>
       </ResponsiveContainer>
       <figcaption className="mt-1 text-[11px] text-ink-3">
-        Up and to the right is good on both axes. Crosshairs are the league average.
+        Up and to the right is good on both axes. Regular season only.
+        {hasLeague
+          ? ' Crosshairs are the league’s own EPA per play, every play pooled — the same figure on both axes.'
+          : null}
       </figcaption>
     </figure>
   )

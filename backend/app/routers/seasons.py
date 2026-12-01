@@ -226,6 +226,9 @@ class SeasonHub(BaseModel):
     bracket: Bracket | None = None
     leaders: SeasonLeaders
     epa_quadrant: list[EpaQuadrantPoint]
+    #: The league's EPA per play over the same regular-season games, pooled from
+    #: totals. One figure for both axes of the chart; null when there are no plays.
+    epa_league_per_play: float | None = None
     draft_href: str
 
 

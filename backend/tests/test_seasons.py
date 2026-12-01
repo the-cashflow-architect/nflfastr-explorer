@@ -263,6 +263,49 @@ def test_season_hub_epa_quadrant_uses_the_opponent_self_join(built_loader):
     assert by_team["BUF"]["def_epa"] == by_team["KC"]["off_epa"]
 
 
+def test_season_hub_league_epa_is_pooled_from_totals_not_an_average_of_clubs(built_loader):
+    """The chart's crosshairs sit on the league's own EPA per play.
+
+    One play is one club's offence and another's defence, so the league has a
+    single figure for both axes: every play's EPA over every play. The chart
+    used the mean of the clubs' rates, which is not that number and breaks the
+    rule that rates are never averaged (SPEC 0.7).
+    """
+    loader = built_loader
+    _load_core(loader)
+    loader.ensure("pbp")
+    hub = repo.season_hub(2024, loader=loader)
+    total, plays = loader.conn.execute(
+        "SELECT sum(epa_total), sum(plays) FROM derived_game_team_stats WHERE season = 2024"
+    ).fetchone()
+    assert hub["epa_league_per_play"] == pytest.approx(total / plays, abs=1e-4)
+
+
+def test_season_hub_play_figures_are_regular_season_only(built_loader):
+    """The chart and the EPA leaders count the games the rest of the page counts.
+
+    They took every game with plays. A club that reached the Super Bowl was
+    plotted on up to four games nobody else played, its point disagreed with its
+    own team page, and in 2025 the EPA leader named here was not the
+    regular-season leader the leaderboards name. The fixture's one game with
+    plays is a regular-season game; call it a playoff game and both must empty.
+    """
+    loader = built_loader
+    _load_core(loader)
+    loader.ensure("pbp")
+    hub = repo.season_hub(2024, loader=loader)
+    assert hub["epa_quadrant"] and "epa" in hub["leaders"]
+
+    loader.conn.execute(
+        "UPDATE games SET game_type = 'WC' WHERE season = 2024 AND game_id IN "
+        "(SELECT DISTINCT game_id FROM derived_game_team_stats WHERE season = 2024)"
+    )
+    hub = repo.season_hub(2024, loader=loader)
+    assert hub["epa_quadrant"] == []
+    assert hub["epa_league_per_play"] is None
+    assert "epa" not in hub["leaders"]
+
+
 def test_season_hub_leaders_omit_categories_with_no_matching_column(built_loader):
     """The fixture's `player_season_reg` (routed through the weekly generator) has
     no rushing_tds/receiving_tds/defense columns at all, so "scoring" and

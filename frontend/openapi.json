@@ -8284,6 +8284,17 @@
             "title": "Draft Href",
             "type": "string"
           },
+          "epa_league_per_play": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epa League Per Play"
+          },
           "epa_quadrant": {
             "items": {
               "$ref": "#/components/schemas/EpaQuadrantPoint"

@@ -278,6 +278,33 @@ def test_a_career_threshold_is_one_seasons_worth_and_says_so(built_loader):
     assert "one season's worth" in rule["rule_text"]
 
 
+def test_play_derived_boards_are_regular_season_only_as_they_say(built_loader):
+    """Every board reads "Regular season only", and the EPA boards were not.
+
+    The filter looked for a `season_type` column. The play-derived table has
+    none, so its boards — total EPA, EPA per dropback, carry and target, success
+    rates, CPOE — counted every game with plays. The fixture's one game with
+    plays is a regular-season game; call it a playoff game and the board empties.
+    """
+    _load_box(built_loader)
+    built_loader.ensure("pbp")
+    board = repo.leaderboard(
+        "advanced", "epa_total", scope="season", qualified=False, loader=built_loader
+    )
+    assert board["total"] > 0
+    assert "Regular season only" in board["rules"]["season_type"]
+
+    built_loader.conn.execute(
+        "UPDATE games SET game_type = 'WC' WHERE game_id IN "
+        "(SELECT DISTINCT game_id FROM derived_player_game_epa)"
+    )
+    for scope in ("career", "season", "game"):
+        emptied = repo.leaderboard(
+            "advanced", "epa_total", scope=scope, qualified=False, loader=built_loader
+        )
+        assert emptied["total"] == 0, scope
+
+
 def _put_the_newest_season_under_way(loader) -> None:
     """Take 2024's Super Bowl result away: it then has three played weeks, an
     unplayed fourth and no champion — a regular season still being played."""

@@ -272,25 +272,44 @@ def _bracket(
 # --- EPA quadrant ----------------------------------------------------------
 
 
+#: The league's regular season, by game — the join that keeps play-derived
+#: figures to the same games the rest of this page counts. The derived tables
+#: hold every game with plays, playoffs included, and carry no game type of
+#: their own.
+_REGULAR_SEASON_GAMES = "JOIN games g ON g.game_id = t.game_id AND g.game_type = 'REG'"
+
+
 def _epa_quadrant(
     loader: Any, season: int, branding: dict[str, dict[str, Any]]
-) -> list[dict[str, Any]]:
-    """Offence and defence EPA/play, one point per team, from `derived_game_team_stats`.
+) -> tuple[list[dict[str, Any]], float | None]:
+    """Offence and defence EPA/play, one point per team, and the league's own figure.
 
     Defence is the self-join SPEC 0.5 prescribes: `derived_game_team_stats` already
     carries both sides of every game as separate rows, so a team's allowed-side
     total is the *other* team's own offensive row in the same game, summed the
     same way (SUM/SUM, never an averaged rate — SPEC 0.7).
+
+    Regular season only, like the standings and leaders beside it and the EPA
+    tiles on each club's own page. It once took every game with plays: a club
+    that reached the Super Bowl was plotted on up to four games nobody else
+    played, against the best opponents in the league, and its point here
+    disagreed with its own team page.
+
+    The second value is the league's EPA per play, pooled from the same rows. It
+    is where the chart's crosshairs belong: one play is one club's offence and
+    another's defence, so the league has a single figure for both axes, and the
+    mean of thirty-two clubs' rates is not it.
     """
-    if not _ensure_pbp_derived(loader, "derived_game_team_stats"):
-        return []
+    if not _ensure_pbp_derived(loader, "derived_game_team_stats") or not _have(loader, "games"):
+        return [], None
     cur = loader.cursor()
     rows = cur.execute(
-        """
+        f"""
         SELECT t.team,
                sum(t.epa_total) AS off_epa_total, sum(t.plays) AS off_plays,
                sum(o.epa_total) AS def_epa_total, sum(o.plays) AS def_plays
         FROM derived_game_team_stats t
+        {_REGULAR_SEASON_GAMES}
         JOIN derived_game_team_stats o
           ON o.game_id = t.game_id AND o.team = t.opponent
         WHERE t.season = ?
@@ -299,8 +318,13 @@ def _epa_quadrant(
         [season],
     ).fetchall()
     out = []
+    league_epa = 0.0
+    league_plays = 0.0
     for team, off_total, off_plays, def_total, def_plays in rows:
         brand = _brand_for(branding, team)
+        if off_plays and off_total is not None:
+            league_epa += float(off_total)
+            league_plays += float(off_plays)
         out.append({
             "team": team,
             "logo": brand["logo"],
@@ -311,7 +335,7 @@ def _epa_quadrant(
             "href": f"/teams/{team}/{season}",
         })
     out.sort(key=lambda r: r["team"])
-    return out
+    return out, _round(league_epa / league_plays) if league_plays else None
 
 
 # --- league leaders --------------------------------------------------------
@@ -458,16 +482,21 @@ def _epa_leaders(
     a volume threshold, and that lives on the full leaderboard, not this snapshot
     (mirrors `repo/players.py::_league_leaders`'s reasoning exactly).
     """
-    if not _ensure_pbp_derived(loader, "derived_player_game_epa"):
+    # Regular season only, like every other board on this page and the full
+    # leaderboards. It took every game with plays, so a finished season's list
+    # was a different list from the leaderboard of the same name: in 2025 the
+    # player on top here was not the regular-season leader.
+    if not _ensure_pbp_derived(loader, "derived_player_game_epa") or not _have(loader, "games"):
         return None
     cur = loader.cursor()
     rows = cur.execute(
         """
-        SELECT gsis_id, arg_max(team, week) AS team,
-               sum(epa_total) AS value, sum(plays) AS plays
-        FROM derived_player_game_epa
-        WHERE season = ? AND gsis_id IS NOT NULL
-        GROUP BY gsis_id
+        SELECT t.gsis_id, arg_max(t.team, t.week) AS team,
+               sum(t.epa_total) AS value, sum(t.plays) AS plays
+        FROM derived_player_game_epa t
+        JOIN games g ON g.game_id = t.game_id AND g.game_type = 'REG'
+        WHERE t.season = ? AND t.gsis_id IS NOT NULL
+        GROUP BY t.gsis_id
         HAVING sum(plays) > 0 AND sum(epa_total) IS NOT NULL
         ORDER BY value DESC
         LIMIT ?
@@ -541,6 +570,7 @@ def season_hub(season: int, *, loader: Any = None) -> dict[str, Any]:
         for team in group["teams"]
     }
     branding = _branding(loader)
+    quadrant, league_epa = _epa_quadrant(loader, season, branding)
 
     return {
         "season": season,
@@ -549,7 +579,8 @@ def season_hub(season: int, *, loader: Any = None) -> dict[str, Any]:
         "standings": standings,
         "bracket": _bracket(loader, season, seeds, branding),
         "leaders": _leaders(loader, season),
-        "epa_quadrant": _epa_quadrant(loader, season, branding),
+        "epa_quadrant": quadrant,
+        "epa_league_per_play": league_epa,
         "draft_href": f"/draft/{season}",
     }
 

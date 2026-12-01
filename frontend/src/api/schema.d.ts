@@ -2587,6 +2587,8 @@ export interface components {
             bracket?: components["schemas"]["Bracket"] | null;
             /** Draft Href */
             draft_href: string;
+            /** Epa League Per Play */
+            epa_league_per_play?: number | null;
             /** Epa Quadrant */
             epa_quadrant: components["schemas"]["EpaQuadrantPoint"][];
             /** Latest Played Week */

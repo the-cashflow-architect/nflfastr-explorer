@@ -200,8 +200,19 @@ function SeasonHubBody({ data, season }: { data: SeasonHub; season: number }) {
     ? leadersIndex.data?.categories.find((c) => c.id === LEADERS_CATEGORY_ID[activeCategory])?.href
     : undefined
 
+  // What "this season" means on a page of running totals: say how far it has got.
+  const throughLabel =
+    !data.standings.season_completed && data.latest_played_week != null
+      ? (weekLabels.get(data.latest_played_week) ?? `Week ${data.latest_played_week}`)
+      : null
+
   return (
     <>
+      {throughLabel ? (
+        <p className="mb-4 text-[12px] text-ink-3">
+          Season in progress — every figure on this page runs through {throughLabel}.
+        </p>
+      ) : null}
       {sortedWeeks.length ? (
         <Section
           title="Scoreboard"
@@ -280,8 +291,8 @@ function SeasonHubBody({ data, season }: { data: SeasonHub; season: number }) {
       ) : null}
 
       {quadrantPoints.length ? (
-        <Section title="League EPA quadrant" note="Offence vs. defence, both per play">
-          <QuadrantScatter points={quadrantPoints} onSelect={(team) => {
+        <Section title="League EPA quadrant" note="Offence vs. defence, both per play · regular season">
+          <QuadrantScatter points={quadrantPoints} leagueEpa={data.epa_league_per_play} onSelect={(team) => {
             const href = quadrantHrefs.get(team)
             if (href) navigate(href)
           }} />
