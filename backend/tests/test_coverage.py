@@ -150,6 +150,37 @@ def test_disk_usage_and_latest_completed_season(built_loader):
     assert payload["latest_season_with_games"] == FIXTURE_LAST
 
 
+def test_data_refreshed_at_is_the_newest_load_not_the_time_of_asking(built_loader):
+    """The date pages print as "updated" must be when the data last changed.
+
+    It once came from `generated_at`, which is always the moment of the request:
+    a database untouched for two months told every visitor it was updated today.
+    """
+    from datetime import datetime, timedelta
+
+    from app.loader import LOAD_LOG
+
+    built_loader.ensure("games")
+    built_loader.ensure("players")
+    # Age the whole log, then make one source newer than the rest.
+    old = datetime(2024, 9, 29, 20, 28, 38)
+    newer = old + timedelta(days=3)
+    built_loader.conn.execute(f"UPDATE {LOAD_LOG} SET loaded_at = ?", [old])
+    built_loader.conn.execute(
+        f"UPDATE {LOAD_LOG} SET loaded_at = ? WHERE source_id = 'players'", [newer]
+    )
+
+    payload = coverage_repo.build_coverage(loader=built_loader)
+
+    assert datetime.fromisoformat(payload["data_refreshed_at"]).replace(tzinfo=None) == newer
+    assert payload["data_refreshed_at"][:10] != payload["generated_at"][:10]
+
+
+def test_data_refreshed_at_is_null_before_anything_loads(built_loader):
+    payload = coverage_repo.build_coverage(loader=built_loader)
+    assert payload["data_refreshed_at"] is None
+
+
 def test_latest_completed_season_is_none_before_games_loads(built_loader):
     payload = coverage_repo.build_coverage(loader=built_loader)
     assert payload["latest_completed_season"] is None
@@ -218,6 +249,7 @@ def test_get_api_coverage_endpoint(built_loader):
         "coverage_windows",
         "not_building",
         "generated_at",
+        "data_refreshed_at",
         "latest_completed_season",
         "latest_season_with_games",
     } <= body.keys()

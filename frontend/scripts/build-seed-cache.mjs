@@ -81,14 +81,15 @@ try {
   // HomePage.tsx: coverage first, because the season depends on it…
   const coverage = await get('/api/coverage')
   put(['coverage'], coverage)
-  const season = coverage.latest_completed_season ?? coverage.latest_season_with_games ?? null
+  // The season under way once it has a result, as HomePage.tsx chooses it.
+  const season = coverage.latest_season_with_games ?? coverage.latest_completed_season ?? null
   if (!season) throw new Error('coverage names no season')
 
-  // …then the season hub, whose weeks decide which scoreboard the page opens on…
+  // …then the season hub, which names the scoreboard the page opens on: the
+  // newest week with a result, not the last week on the schedule…
   const hub = await get(`/api/seasons/${season}`)
   put(['season', season], hub)
-  const weeks = hub.weeks ?? []
-  const latestWeek = weeks.length ? Math.max(...weeks) : undefined
+  const latestWeek = hub.latest_played_week ?? undefined
 
   // …then that scoreboard, under the key WeekStrip and HomePage share.
   if (latestWeek !== undefined) put(['week', season, latestWeek], await get(`/api/seasons/${season}/week/${latestWeek}`))

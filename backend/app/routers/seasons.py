@@ -216,7 +216,12 @@ class SeasonLeaders(BaseModel):
 
 class SeasonHub(BaseModel):
     season: int
+    #: Every scheduled week, played or not.
     weeks: list[int]
+    #: The newest week with a result; null before the season's first game. The
+    #: week a page should open on — never `max(weeks)`, which is unplayed for
+    #: the whole of a season in progress.
+    latest_played_week: int | None = None
     standings: StandingsPayload
     bracket: Bracket | None = None
     leaders: SeasonLeaders

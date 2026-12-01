@@ -152,6 +152,33 @@ def test_season_hub_rejects_a_season_outside_the_window(built_loader):
         repo.season_hub(1900, loader=built_loader)
 
 
+def test_season_hub_names_the_latest_played_week_of_a_season_in_progress(built_loader):
+    """A season under way must say which week was last played, not just list them.
+
+    `weeks` is the schedule. Mid-season its last entry is unplayed, and the hub
+    and the home page both opened on it: a row of "Not played" for five months.
+    """
+    loader = built_loader
+    _load_core(loader)
+
+    finished = repo.season_hub(2024, loader=loader)
+    assert finished["latest_played_week"] == max(finished["weeks"])  # its Super Bowl
+
+    # Take the results off everything after week 2, as if it were week 2 now.
+    loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL "
+        "WHERE season = 2024 AND week > 2"
+    )
+    under_way = repo.season_hub(2024, loader=loader)
+    assert under_way["weeks"] == finished["weeks"]
+    assert under_way["latest_played_week"] == 2
+
+    loader.conn.execute(
+        "UPDATE games SET home_score = NULL, away_score = NULL WHERE season = 2024"
+    )
+    assert repo.season_hub(2024, loader=loader)["latest_played_week"] is None
+
+
 def test_season_hub_standings_block_matches_the_era(built_loader):
     """2001 groups into (at most) six divisions, 2024 into eight — never the
     other way around, and never grouped off `teams_meta`'s present-day division."""

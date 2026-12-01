@@ -337,8 +337,15 @@ def build_coverage(loader: Any = None) -> dict[str, Any]:
         for source in sources.SOURCES
     ]
 
+    # When the data itself last changed, as opposed to when this answer was
+    # written. The two were once the same field, and every page that printed
+    # "updated" printed today's date over figures that had not moved in weeks.
+    loads = [r.loaded_at for records in records_by_source.values() for r in records]
+    refreshed = max(loads).replace(tzinfo=timezone.utc).isoformat() if loads else None
+
     return {
         "datasets": datasets,
+        "data_refreshed_at": refreshed,
         "coverage_windows": _coverage_windows(),
         "not_building": [dict(item) for item in NOT_BUILDING],
         "disk_usage_bytes": loader.disk_usage_bytes(),

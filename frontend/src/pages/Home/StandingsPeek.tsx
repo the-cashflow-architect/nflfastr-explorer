@@ -19,7 +19,16 @@ const CONFERENCES = ['AFC', 'NFC'] as const
  * "Peek" means the leaders are visible without a click; "Full standings"
  * expands the rest of each division in place, no navigation.
  */
-export function StandingsPeek({ season, standings }: { season: number; standings: Standings }) {
+export function StandingsPeek({
+  season,
+  standings,
+  inProgress = false,
+}: {
+  season: number
+  standings: Standings
+  /** The season is still being played, so these records are not final. */
+  inProgress?: boolean
+}) {
   const [collapsed, setLocalCollapsed] = useState(() => getCollapsed(PAGE_KEY, SECTION_KEY, true))
 
   const toggle = () => {
@@ -34,7 +43,11 @@ export function StandingsPeek({ season, standings }: { season: number; standings
     <section className="mb-6">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-[15px] font-semibold leading-5">
-          Standings <span className="font-normal text-ink-3">· {season}</span>
+          Standings{' '}
+          <span className="font-normal text-ink-3">
+            · {season}
+            {inProgress ? ' · in progress' : ''}
+          </span>
         </h2>
         <button
           type="button"

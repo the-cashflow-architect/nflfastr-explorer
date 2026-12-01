@@ -1880,6 +1880,17 @@
             "title": "Coverage Windows",
             "type": "object"
           },
+          "data_refreshed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Refreshed At"
+          },
           "datasets": {
             "items": {
               "$ref": "#/components/schemas/DatasetCoverage"
@@ -8257,6 +8268,17 @@
             },
             "title": "Epa Quadrant",
             "type": "array"
+          },
+          "latest_played_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Played Week"
           },
           "leaders": {
             "$ref": "#/components/schemas/SeasonLeaders"

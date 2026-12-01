@@ -44,7 +44,7 @@ interface CoverageData {
   disk_usage_bytes: number
   latest_completed_season: number | null
   latest_season_with_games: number | null
-  generated_at: string
+  data_refreshed_at?: string | null
 }
 
 export function AboutDataPage() {
@@ -87,7 +87,7 @@ export function AboutDataPage() {
               than reads.
             </p>
 
-            <DatasetTable datasets={cov.datasets} generatedAt={cov.generated_at} diskBytes={cov.disk_usage_bytes} />
+            <DatasetTable datasets={cov.datasets} refreshedAt={cov.data_refreshed_at} diskBytes={cov.disk_usage_bytes} />
             <NotBuildingSection items={cov.not_building} />
             <FormulasSection
               formulas={standings.data?.formulas}
@@ -105,18 +105,19 @@ export function AboutDataPage() {
 
 function DatasetTable({
   datasets,
-  generatedAt,
+  refreshedAt,
   diskBytes,
 }: {
   datasets: DatasetCoverage[]
-  generatedAt: string
+  refreshedAt: string | null | undefined
   diskBytes: number
 }) {
   return (
     <section id="datasets" className="mt-8 scroll-mt-16">
       <h2 className="mb-1 text-[15px] font-semibold leading-5">What we hold</h2>
       <p className="mb-3 text-[11px] text-ink-3">
-        Live from the last data load, generated {gameDate(generatedAt)} · {plural(datasets.length, 'dataset')} ·{' '}
+        {refreshedAt ? `Last data load ${gameDate(refreshedAt)} · ` : ''}
+        {plural(datasets.length, 'dataset')} ·{' '}
         {(diskBytes / 1_000_000).toFixed(0)} MB on disk
       </p>
       <div className="overflow-x-auto">

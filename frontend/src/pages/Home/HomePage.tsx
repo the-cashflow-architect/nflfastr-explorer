@@ -28,11 +28,17 @@ import { WeekStrip } from './WeekStrip'
 export function HomePage() {
   const coverage = useCoverageQuery()
   const cov = coverage.data
-  const season = cov?.latest_completed_season ?? cov?.latest_season_with_games ?? null
+  // The newest season with a result — the one under way, from its first game
+  // until the next season's. This once preferred the last *finished* season,
+  // so from September to February the front page led with last year's Super
+  // Bowl and last year's standings.
+  const season = cov?.latest_season_with_games ?? cov?.latest_completed_season ?? null
+  const inProgress = season !== null && season !== (cov?.latest_completed_season ?? null)
 
   const seasonHub = useSeasonHub(season ?? undefined)
   const weeks = seasonHub.data?.weeks ?? []
-  const latestWeek = weeks.length ? Math.max(...weeks) : undefined
+  // The newest week with a score, not the last week on the schedule.
+  const latestWeek = seasonHub.data?.latest_played_week ?? undefined
   // Same query key WeekStrip opens with — React Query serves this from the
   // same cache entry rather than firing a second request.
   const latestWeekQuery = useWeekScoreboard(season ?? undefined, latestWeek)
@@ -72,8 +78,8 @@ export function HomePage() {
       >
         {season && seasonHub.data ? (
           <>
-            <WeekStrip season={season} weeks={weeks} />
-            <StandingsPeek season={season} standings={seasonHub.data.standings} />
+            <WeekStrip season={season} weeks={weeks} opensOn={latestWeek} />
+            <StandingsPeek season={season} standings={seasonHub.data.standings} inProgress={inProgress} />
           </>
         ) : null}
       </QueryBoundary>

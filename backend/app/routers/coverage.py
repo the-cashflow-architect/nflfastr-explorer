@@ -67,7 +67,12 @@ class CoverageResponse(BaseModel):
     latest_completed_season: int | None = None
     latest_season_with_games: int | None = None
     disk_usage_bytes: int | None = None
+    #: When this answer was written — always "just now". Never print it as the
+    #: age of the data; that is the next field.
     generated_at: str | None = None
+    #: The newest entry in the loader's own log: when the figures last changed.
+    #: Null when nothing has loaded, so a page prints no date rather than a guess.
+    data_refreshed_at: str | None = None
 
 
 @router.get("", response_model=CoverageResponse)

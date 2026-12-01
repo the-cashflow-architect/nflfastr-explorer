@@ -26,7 +26,9 @@ export function CoverageLine() {
   if (windows.snap_counts?.first_season) parts.push(`snap counts ${windows.snap_counts.first_season}+`)
   if (windows.draft?.first_season) parts.push(`draft ${windows.draft.first_season}+`)
 
-  const refreshed = data.generated_at?.slice(0, 10)
+  // When the data last changed, from the loader's log. Not `generated_at`,
+  // which is the moment of asking and would print today's date every day.
+  const refreshed = data.data_refreshed_at?.slice(0, 10)
 
   return (
     <span>

@@ -1041,6 +1041,8 @@ export interface components {
             coverage_windows: {
                 [key: string]: components["schemas"]["CoverageWindow"];
             };
+            /** Data Refreshed At */
+            data_refreshed_at?: string | null;
             /** Datasets */
             datasets: components["schemas"]["DatasetCoverage"][];
             /** Disk Usage Bytes */
@@ -2583,6 +2585,8 @@ export interface components {
             draft_href: string;
             /** Epa Quadrant */
             epa_quadrant: components["schemas"]["EpaQuadrantPoint"][];
+            /** Latest Played Week */
+            latest_played_week?: number | null;
             leaders: components["schemas"]["SeasonLeaders"];
             /** Season */
             season: number;

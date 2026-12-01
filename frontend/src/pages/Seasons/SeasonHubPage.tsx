@@ -154,7 +154,12 @@ export function SeasonHubPage() {
 
 function SeasonHubBody({ data, season }: { data: SeasonHub; season: number }) {
   const [standingsView, setStandingsView] = useState<'division' | 'conference'>('division')
-  const [week, setWeek] = useState<number | undefined>(() => (data.weeks.length ? Math.max(...data.weeks) : undefined))
+  // Open on the newest week with a result. The last week on the schedule is
+  // unplayed for the whole of a season in progress; before a season's first
+  // game there is no result at all, and its first week is the one coming up.
+  const [week, setWeek] = useState<number | undefined>(
+    () => data.latest_played_week ?? (data.weeks.length ? Math.min(...data.weeks) : undefined),
+  )
   const [category, setCategory] = useState<LeaderCategory | undefined>(
     () => CATEGORY_ORDER.find((id) => data.leaders[id]?.length) ?? undefined,
   )

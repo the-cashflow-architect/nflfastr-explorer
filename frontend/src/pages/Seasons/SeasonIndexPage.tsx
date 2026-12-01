@@ -9,7 +9,7 @@ type SeasonRow = SeasonIndex['seasons'][number]
 interface CoverageData {
   coverage_windows: Record<string, { first_season: number; note: string } | undefined>
   latest_completed_season: number | null
-  generated_at: string
+  data_refreshed_at?: string | null
 }
 
 /**
@@ -110,8 +110,12 @@ function CoverageStrip({ coverage, coverageHref }: { coverage: CoverageData | un
   return (
     <p className="mt-6 border-t border-line pt-3 text-[11px] leading-4 text-ink-3">
       {parts.join(' · ')}
-      {parts.length ? ' · ' : ''}
-      last refreshed {gameDate(coverage.generated_at)}
+      {coverage.data_refreshed_at ? (
+        <>
+          {parts.length ? ' · ' : ''}
+          last refreshed {gameDate(coverage.data_refreshed_at)}
+        </>
+      ) : null}
       {' — '}
       <Link to={coverageHref ?? '/about/data'} className="no-underline hover:text-accent hover:underline">
         what we have and don't

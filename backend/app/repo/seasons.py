@@ -517,6 +517,10 @@ def season_hub(season: int, *, loader: Any = None) -> dict[str, Any]:
     loader = _loader(loader)
 
     weeks: list[int] = []
+    # The newest week with a result. `weeks` is the schedule, so in a season
+    # under way its last entry is a week nobody has played: a page that opens
+    # on "the last week" opens on a row of blanks from September to January.
+    latest_played_week: int | None = None
     if _have(loader, "games"):
         cur = loader.cursor()
         weeks = [
@@ -524,6 +528,11 @@ def season_hub(season: int, *, loader: Any = None) -> dict[str, Any]:
                 "SELECT DISTINCT week FROM games WHERE season = ? ORDER BY week", [season]
             ).fetchall()
         ]
+        played = cur.execute(
+            "SELECT max(week) FROM games WHERE season = ? AND home_score IS NOT NULL",
+            [season],
+        ).fetchone()
+        latest_played_week = int(played[0]) if played and played[0] is not None else None
 
     standings = standings_repo.season_standings(season, grouping="division", loader=loader)
     seeds = {
@@ -536,6 +545,7 @@ def season_hub(season: int, *, loader: Any = None) -> dict[str, Any]:
     return {
         "season": season,
         "weeks": weeks,
+        "latest_played_week": latest_played_week,
         "standings": standings,
         "bracket": _bracket(loader, season, seeds, branding),
         "leaders": _leaders(loader, season),

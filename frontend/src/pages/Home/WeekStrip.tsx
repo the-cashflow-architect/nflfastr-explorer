@@ -14,21 +14,32 @@ type WeekGame = WeekScoreboard['games'][number]
 type BrandTeam = WeekGame['home']
 
 /**
- * The home page's scoreboard strip. It opens on the latest completed week —
- * chosen by the caller, which knows the season is actually finished — and the
- * prev/next arrows step through other weeks of the same season in place,
- * never navigating away from `/`.
+ * The home page's scoreboard strip. It opens on the newest week with a result
+ * (`opensOn`, which the caller reads from the season itself) and the prev/next
+ * arrows step through every week on the schedule in place, never navigating
+ * away from `/` — so in a season under way, one step forward is next week's
+ * fixtures.
  */
-export function WeekStrip({ season, weeks }: { season: number; weeks: number[] }) {
+export function WeekStrip({
+  season,
+  weeks,
+  opensOn,
+}: {
+  season: number
+  weeks: number[]
+  /** The newest played week. Absent before a season's first game: open on its first week. */
+  opensOn?: number
+}) {
   const maxWeek = weeks.length ? Math.max(...weeks) : null
   const minWeek = weeks.length ? Math.min(...weeks) : null
-  const [week, setWeek] = useState<number | null>(maxWeek)
+  const start = opensOn ?? minWeek
+  const [week, setWeek] = useState<number | null>(start)
 
-  // `weeks` arrives asynchronously; adopt the latest one the first time it
+  // `weeks` arrives asynchronously; adopt the opening week the first time it
   // resolves, but never fight a visitor who has already stepped elsewhere.
   useEffect(() => {
-    setWeek((current) => current ?? maxWeek)
-  }, [maxWeek])
+    setWeek((current) => current ?? start)
+  }, [start])
 
   const { data, isLoading, error, refetch } = useWeekScoreboard(season, week ?? undefined)
 
@@ -47,7 +58,7 @@ export function WeekStrip({ season, weeks }: { season: number; weeks: number[] }
           <button
             type="button"
             disabled={atStart}
-            onClick={() => setWeek((w) => Math.max(minWeek, (w ?? maxWeek) - 1))}
+            onClick={() => setWeek((w) => Math.max(minWeek, (w ?? minWeek) - 1))}
             aria-label="Previous week"
             className="motion-state rounded border border-line p-1 text-ink-3 hover:border-line-strong hover:text-ink disabled:opacity-30 disabled:hover:border-line disabled:hover:text-ink-3"
           >
@@ -56,7 +67,7 @@ export function WeekStrip({ season, weeks }: { season: number; weeks: number[] }
           <button
             type="button"
             disabled={atEnd}
-            onClick={() => setWeek((w) => Math.min(maxWeek, (w ?? maxWeek) + 1))}
+            onClick={() => setWeek((w) => Math.min(maxWeek, (w ?? minWeek) + 1))}
             aria-label="Next week"
             className="motion-state rounded border border-line p-1 text-ink-3 hover:border-line-strong hover:text-ink disabled:opacity-30 disabled:hover:border-line disabled:hover:text-ink-3"
           >
