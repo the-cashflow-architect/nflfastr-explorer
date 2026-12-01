@@ -14,7 +14,12 @@ It is for local verification only. Nothing here should ever run in a deploy: the
 numbers are generated, not real.
 
     python -m scripts.build_fixture_db /tmp/fixture.duckdb
-    DUCKDB_PATH=/tmp/fixture.duckdb uvicorn app.main:app --port 8000
+
+To *serve* it, use `python -m scripts.serve_fixture`, which builds this file and
+serves it from the same process. Do not point a plain `uvicorn app.main:app` at
+the file: what makes this a fixture — only two seasons exist, every download is
+a generated file — is patched into this process, not stored in the database, and
+a fresh server downloads the real seasons it thinks are missing.
 """
 
 from __future__ import annotations
@@ -95,6 +100,24 @@ def main(argv: list[str]) -> int:
             print(f"  {source.id}")
         except Exception as exc:  # noqa: BLE001 — a missing fixture is not fatal here
             print(f"  {source.id}: skipped ({type(exc).__name__})")
+
+    # Draft picks and the combine are not modelled by the shared generators: the
+    # draft tests write both straight into the database, with every sharp edge
+    # the draft pages have to survive. Reused here, or the draft pages are only
+    # ever reviewed against whatever a real download happens to hold.
+    if not loader.table_exists("draft_picks"):
+        import test_draft
+
+        test_draft._seed(loader)
+        print("  draft_picks, combine (seeded from the draft tests)")
+
+    # The same for rosters and snap counts, which the team tests write by hand:
+    # without them the roster page can only ever answer "not loaded".
+    if not loader.table_exists("rosters"):
+        import test_teams
+
+        test_teams._write_roster_and_snaps(loader, through)
+        print("  rosters, snap_counts (seeded from the team tests)")
 
     for name, outcome in derived.build_all(loader).items():
         print(f"  derived {name}: {outcome}")

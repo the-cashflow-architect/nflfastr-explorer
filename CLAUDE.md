@@ -76,9 +76,13 @@ chart idioms and no pie charts. Full detail in `docs/SPEC.md` section 6.
 
 Three gates, in order, and the third is the one that catches what matters:
 
-    cd backend && python -m pytest -q          # 405 tests, no network
+    cd backend && python -m pytest -q          # 408 tests, no network
     cd frontend && npx tsc -b && npx oxlint --deny-warnings && npm run build
     cd frontend && npm run review              # a real browser over every route
+
+The third needs the dev server and the **fixture API**, started with
+`cd backend && python -m scripts.serve_fixture` — never plain `uvicorn` over the fixture file,
+which downloads the real seasons it thinks are missing and turns the gate into a network test.
 
 The third exists because typecheck, lint and the production build all passed once while every
 single route rendered an empty rectangle: one bad property read in a shared component threw

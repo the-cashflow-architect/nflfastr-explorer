@@ -1,7 +1,9 @@
 /**
  * Screenshot every route against a running app and report what broke.
  *
- *   npm run review            # needs the API on :8000 and the dev server on :5173
+ *   npm run review            # needs the fixture API on :8000 and the dev server on :5173
+ *                             # (cd backend && python -m scripts.serve_fixture — not plain
+ *                             # uvicorn over the fixture file, which downloads real seasons)
  *   ONLY=player npm run review
  *
  * This exists because a green build proves nothing about a page that renders
@@ -76,6 +78,17 @@ const ROUTES = [
   ['about-support', '/about/support'],
   ['not-found', '/nope/nope'],
 ]
+
+/**
+ * How little text a page may hold before it is reported as suspiciously empty.
+ *
+ * 300 characters is the line for everything else. The fixture's week has four
+ * games and its page is honestly 247 characters long, so it was reported on
+ * every run — and a gate that always says "1 route needs attention" teaches
+ * whoever runs it to stop reading that line.
+ */
+const MIN_CHARS = { week: 150 }
+const minChars = (name) => MIN_CHARS[name] ?? 300
 
 /**
  * Interactions the route sweep cannot reach.
@@ -321,10 +334,10 @@ async function checkHomeSearchCloses(context, report) {
   console.log('route                  chars  errs  fails  first text')
   console.log('-'.repeat(110))
   for (const r of report) {
-    const flag = r.errors.length || r.failed.length ? '!!' : r.chars < 300 ? '??' : 'ok'
+    const flag = r.errors.length || r.failed.length ? '!!' : r.chars < minChars(r.name) ? '??' : 'ok'
     console.log(`${flag} ${r.name.padEnd(20)} ${String(r.chars).padStart(6)} ${String(r.errors.length).padStart(5)} ${String(r.failed.length).padStart(6)}  ${r.snippet.slice(0, 60)}`)
   }
-  const broken = report.filter((r) => r.errors.length || r.failed.length || r.chars < 300)
+  const broken = report.filter((r) => r.errors.length || r.failed.length || r.chars < minChars(r.name))
   console.log(`\n${broken.length} route(s) need attention:`)
   for (const r of broken) {
     console.log(`\n  ${r.name} (${r.route})  chars=${r.chars}`)

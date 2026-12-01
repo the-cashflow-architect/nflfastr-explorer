@@ -165,7 +165,7 @@ of the website would put in the store listing the very marks the app leaves out.
 ## Verifying it locally
 
 ```
-cd backend && python -m pytest -q                          # 405 passed
+cd backend && python -m pytest -q                          # 408 passed
 cd frontend && npx tsc -b && npx oxlint --deny-warnings && npm run build
 cd frontend && npm run review                              # every route, real browser
 cd frontend && npm run review:native                       # the iPhone-only paths
@@ -186,13 +186,18 @@ The browser reviews need an API with data behind it:
 
 ```bash
 cd backend
-python -m scripts.build_fixture_db /tmp/fixture.duckdb     # ~30s, no network
-DUCKDB_PATH=/tmp/fixture.duckdb DUCKDB_MEMORY_LIMIT=1GB \
-  CORS_ORIGINS=http://127.0.0.1:5173,http://127.0.0.1:4173 uvicorn app.main:app --port 8000
+CORS_ORIGINS=http://127.0.0.1:5173,http://127.0.0.1:4173 \
+  python -m scripts.serve_fixture --port 8000        # builds the fixture (~30s) and serves it
 ```
 
 That database is built by the real loader over locally generated files covering 2001 and 2024.
 Its numbers are generated, not real — for checking that pages render, never for figures.
+
+Use `serve_fixture`, not `uvicorn app.main:app` over the fixture file. What makes it a fixture —
+only two seasons exist, every download is a generated file — is patched into the process that
+built it. A plain server knows neither and downloads the real seasons it thinks are missing, so
+the reviews ran against a mix of generated and real data, slowly, and failed or passed by which
+page was opened first.
 
 Then, in `frontend/`:
 
