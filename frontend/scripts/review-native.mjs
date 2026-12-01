@@ -51,8 +51,10 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = `http://127.0.0.1:${server.address().port}`
 
-const BUNDLED = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
-const browser = await chromium.launch(existsSync(BUNDLED) ? { executablePath: BUNDLED } : {})
+// CHROMIUM wins; then the stable link the cloud container keeps pointed at
+// whichever build it ships (a pinned build number went stale); then Playwright's own.
+const BUNDLED = [process.env.CHROMIUM, '/opt/pw-browsers/chromium'].find((p) => p && existsSync(p))
+const browser = await chromium.launch(BUNDLED ? { executablePath: BUNDLED } : {})
 const problems = []
 
 /** Enough of Capacitor's native bridge for @capacitor/core to believe it is on iOS. */

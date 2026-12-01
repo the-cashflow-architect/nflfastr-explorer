@@ -18,10 +18,16 @@ const { chromium } = require('playwright')
 const fs = require('fs')
 const path = require('path')
 
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
+// Which browser to drive. CHROMIUM wins; then the stable link the cloud
+// container keeps pointed at whichever build it ships; then Playwright's own.
+// This once named a build number, and the gate could not start at all the
+// first time the container moved to a newer one.
+const EXE = [process.env.CHROMIUM, '/opt/pw-browsers/chromium'].find((p) => p && fs.existsSync(p))
 const BASE = process.env.BASE || 'http://127.0.0.1:5173'
 const OUT = process.env.OUT || 'review-shots'
 const ONLY = process.env.ONLY
+/** A 1x1 PNG, standing in for pictures the fixture cannot really have. */
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
 /**
  * Ids from the fixture database (backend/tests/factories.py), which is what
@@ -133,8 +139,7 @@ async function checkHeadshotSize(context, report) {
     await route.fulfill({ response, body })
   })
   // A stand-in picture: a failed one would fall back to initials and leave no <img> to check.
-  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
-  await page.route(/static\.www\.nfl\.com/, (route) => route.fulfill({ contentType: 'image/png', body: pixel }))
+  await page.route(/static\.www\.nfl\.com/, (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }))
   let sources = []
   try {
     await page.goto(BASE + '/', { waitUntil: 'networkidle', timeout: 45000 })
@@ -254,7 +259,7 @@ async function checkHomeSearchCloses(context, report) {
 
 ;(async () => {
   fs.mkdirSync(OUT, { recursive: true })
-  const browser = await chromium.launch({ executablePath: EXE })
+  const browser = await chromium.launch(EXE ? { executablePath: EXE } : {})
   const report = []
 
   for (const theme of ['dark', 'light']) {
@@ -268,6 +273,12 @@ async function checkHomeSearchCloses(context, report) {
       await context.addInitScript((t) => {
         try { localStorage.setItem('gridiron.theme', t) } catch { /* private window */ }
       }, theme)
+      // The fixture's logos and photos live at example.invalid, which exists
+      // nowhere. Left alone, each one is a failed request and a console error,
+      // and how it fails depends on the network the sweep happens to run on —
+      // so every page with a logo read as broken. Answer them here instead.
+      await context.route(/^https:\/\/example\.invalid\//, (route) =>
+        route.fulfill({ contentType: 'image/png', body: PIXEL }))
 
       for (const [name, route] of ROUTES) {
         if (ONLY && !name.includes(ONLY)) continue

@@ -64,8 +64,10 @@ mkdirSync(SHOTS, { recursive: true })
 const CACHE_KEY = 'gridiron.query-cache.v1'
 const seededAt = JSON.parse(RAW).timestamp
 
-const BUNDLED = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
-const browser = await chromium.launch(existsSync(BUNDLED) ? { executablePath: BUNDLED } : {})
+// CHROMIUM wins; then the stable link the cloud container keeps pointed at
+// whichever build it ships (a pinned build number went stale); then Playwright's own.
+const BUNDLED = [process.env.CHROMIUM, '/opt/pw-browsers/chromium'].find((p) => p && existsSync(p))
+const browser = await chromium.launch(BUNDLED ? { executablePath: BUNDLED } : {})
 const problems = []
 
 async function fresh(label, routeApi, seed = SEED) {
