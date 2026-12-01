@@ -640,3 +640,74 @@ def test_a_database_built_before_a_column_existed_is_widened_rather_than_broken(
     insert_season(built_loader.cursor(), built_loader.pbp_relation(2024), 2024,
                   tables=[table])
     assert built_loader.row_count("derived_player_game_epa") > 0
+
+
+# --- keeping finished seasons -------------------------------------------------
+
+
+@pytest.fixture
+def derive_log(built_loader, monkeypatch):
+    """Run the build's own entry point and record which seasons it derived."""
+    built_loader.ensure("games")
+    built_loader.ensure("pbp")
+    derived_seasons: list[int] = []
+    real = pbp_derive.derive_season
+
+    def spy(loader, season):
+        derived_seasons.append(season)
+        return real(loader, season)
+
+    monkeypatch.setattr(pbp_derive, "derive_season", spy)
+
+    def build() -> list[int]:
+        derived_seasons.clear()
+        pbp_derive._build_all_seasons(built_loader)
+        return list(derived_seasons)
+
+    return build
+
+
+def test_a_finished_season_is_derived_once_and_then_kept(derive_log):
+    """Deriving a season means fetching its whole play-by-play file again.
+
+    The build re-derived every season whenever anything was refreshed: the
+    twenty-one largest files it touches, every week, and two of the files a
+    server error cost a deploy on 1 December 2026. A finished season cannot
+    change, so only the season still being played is derived again.
+    """
+    assert derive_log() == list(FIXTURE_SEASONS)        # a new database: everything
+    assert derive_log() == [max(FIXTURE_SEASONS)]       # after that: only the live one
+
+
+def test_a_season_missing_from_any_table_is_derived_again(derive_log, built_loader):
+    derive_log()
+    built_loader.conn.execute(
+        f"DELETE FROM derived_wp_series WHERE season = {min(FIXTURE_SEASONS)}"
+    )
+    assert derive_log() == list(FIXTURE_SEASONS)
+
+
+def test_a_change_to_the_deriving_code_rebuilds_every_season(derive_log, monkeypatch):
+    """Otherwise an edit to a query reaches only the season being played, and the
+    database agrees with no version of the code."""
+    derive_log()
+    monkeypatch.setattr(pbp_derive, "_code_fingerprint", lambda: "another-version")
+    assert derive_log() == list(FIXTURE_SEASONS)
+    # And is recorded, so the run after that is back to the live season alone.
+    assert derive_log() == [max(FIXTURE_SEASONS)]
+
+
+def test_kept_seasons_still_count_in_the_recorded_row_total(derive_log, built_loader):
+    from app.etl import derived as derived_registry
+
+    derive_log()
+    first = built_loader.conn.execute(
+        f"SELECT row_count FROM {derived_registry.DERIVED_LOG} WHERE name = ?",
+        [pbp_derive.DERIVED_NAME],
+    ).fetchone()[0]
+    derive_log()
+    second = built_loader.conn.execute(
+        f"SELECT row_count FROM {derived_registry.DERIVED_LOG} WHERE name = ?",
+        [pbp_derive.DERIVED_NAME],
+    ).fetchone()[0]
+    assert first == second > 0

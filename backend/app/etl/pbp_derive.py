@@ -37,8 +37,10 @@ column rather than a reconstruction.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
 from .alignment import canonical_team_sql
@@ -686,8 +688,55 @@ def derive_all(loader, seasons: Iterable[int]) -> dict[int, dict[str, int]]:
     return results
 
 
+def _code_fingerprint() -> str:
+    """A short hash of this file, so a change to how a table is derived counts.
+
+    The column list says what shape the tables have; it does not say what the
+    SQL does. Once finished seasons are kept and not re-derived, an edit to a
+    query here would otherwise reach only the season being played and leave
+    every older season on the old arithmetic — a database that agrees with no
+    version of the code. Any edit to this file re-derives everything, once.
+    """
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
+
+
+def seasons_needing_work(loader, seasons: Iterable[int]) -> list[int]:
+    """The seasons whose derived rows are missing or can still change.
+
+    A finished season is immutable (the loader's own first rule), and deriving
+    one means fetching its whole play-by-play file again — the largest files the
+    build touches, twenty-one of them, every time anything was refreshed. So a
+    season is derived when it is still being played, when any table lacks it,
+    or when these tables were last built by a different version of this file.
+    """
+    from ..config import latest_season
+
+    seasons = list(seasons)
+    cur = loader.cursor()
+    derived_registry._ensure_log(cur)
+    row = cur.execute(
+        f"SELECT schema_fingerprint FROM {derived_registry.DERIVED_LOG} WHERE name = ?",
+        [DERIVED_NAME],
+    ).fetchone()
+    if not row or row[0] != DERIVED.fingerprint():
+        return seasons  # never built, or built by other code: everything
+
+    held: set[int] | None = None
+    for table in TABLES:
+        if not loader.table_exists(table.name):
+            return seasons
+        present = {
+            int(r[0]) for r in cur.execute(
+                f"SELECT DISTINCT season FROM {table.name}"
+            ).fetchall()
+        }
+        held = present if held is None else held & present
+    live = latest_season()
+    return [s for s in seasons if s >= live or s not in (held or set())]
+
+
 def _build_all_seasons(loader) -> None:
-    """Derive every season the play-by-play source covers.
+    """Derive every season that needs it, out of those play-by-play covers.
 
     This is the expensive half of the build job, and it is the reason the site
     can answer questions about 2003 without holding 2003's plays: the six tables
@@ -697,8 +746,18 @@ def _build_all_seasons(loader) -> None:
     from ..config import latest_season
 
     seasons = sources.get("pbp").seasons(latest_season())
-    total = derive_all(loader, seasons)
-    rows = sum(sum(counts.values()) for counts in total.values())
+    todo = seasons_needing_work(loader, seasons)
+    kept = len(seasons) - len(todo)
+    if kept:
+        logger.info(
+            "Deriving %s of %s seasons; %s finished seasons are kept as built",
+            len(todo), len(seasons), kept,
+        )
+    derive_all(loader, todo)
+    cur = loader.cursor()
+    rows = sum(
+        cur.execute(f"SELECT count(*) FROM {table.name}").fetchone()[0] for table in TABLES
+    )
     derived_registry.record_build(loader, DERIVED_NAME, rows)
 
 
@@ -715,7 +774,8 @@ DERIVED = derived_registry.register(
             "we do not keep plays for."
         ),
         schema=lambda: "|".join(
-            f"{t.name}:{','.join(c for c, _ in t.columns)}" for t in TABLES
+            [f"{t.name}:{','.join(c for c, _ in t.columns)}" for t in TABLES]
+            + [f"code:{_code_fingerprint()}"]
         ),
     )
 )

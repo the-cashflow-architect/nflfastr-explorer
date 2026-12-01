@@ -76,7 +76,7 @@ chart idioms and no pie charts. Full detail in `docs/SPEC.md` section 6.
 
 Three gates, in order, and the third is the one that catches what matters:
 
-    cd backend && python -m pytest -q          # 418 tests, no network
+    cd backend && python -m pytest -q          # 435 tests, no network
     cd frontend && npx tsc -b && npx oxlint --deny-warnings && npm run build
     cd frontend && npm run review              # a real browser over every route
 
@@ -106,6 +106,15 @@ as "updated" — `generated_at` is the moment of asking and is always today.
 `.github/workflows/refresh-data.yml` keeps it current: every Tuesday it commits the time to
 `backend/data-refresh.txt` on `main`, which is what makes Render redeploy. Those commits are
 the refresh log; if they stop, the site goes stale.
+
+**Finished seasons are kept between builds** (`backend/app/build_cache.py`). After a build
+that finished, the database is copied into the host's kept directory (`XDG_CACHE_HOME`); the
+next build starts from it and fetches only what can still change — about twenty files in
+place of six hundred. The kept copy is ignored, and everything rebuilt, when any file that
+shapes the data has changed (`sources.py`, `loader.py`, `etl/`, `repo/search.py`,
+`requirements.txt`) or thirty days after the last build from nothing. So a code change to
+those files still means a full, slower, more fragile build; a Tuesday refresh does not. The
+build log says which happened on its "Kept database:" lines.
 
 Both fixture seasons are finished. Anything that behaves differently in a season under way —
 which week or season a page opens on — the fixture cannot show by itself: take results off

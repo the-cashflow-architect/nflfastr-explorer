@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import resource
 import sys
 import time
 
-from . import sources
-from .config import BUILD_RESUME_PASSES, BUILD_RESUME_PAUSE, latest_season
+from . import build_cache, sources
+from .config import BUILD_RESUME_PASSES, BUILD_RESUME_PAUSE, duckdb_path, latest_season
 from .etl import derived
 from .loader import Loader
 
@@ -91,9 +92,8 @@ def main(argv: list[str] | None = None) -> int:
         datefmt="%H:%M:%S",
     )
 
-    loader = Loader(building=True)
     if args.report:
-        return report(loader)
+        return report(Loader(building=True))
 
     through = args.through or latest_season()
     wanted = args.only or [s.id for s in sources.SOURCES]
@@ -101,7 +101,67 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error(f"Unknown source(s): {', '.join(unknown)}")
 
+    # Only a whole build is kept for the next one, and only a whole build starts
+    # from a kept one: a partial run is somebody working on something.
+    whole = not (args.only or args.through or args.sources_only or args.derived_only)
+    resumed = False
+    if whole:
+        resumed, said = build_cache.restore(duckdb_path())
+        logger.info("Kept database: %s", said)
+
     started = time.monotonic()
+    loader = Loader(building=True)
+    failed = _build(loader, args, wanted, through)
+
+    # A build from nothing that failed, with a usable database kept: start again
+    # from that one. It was passed over only for its age, and a refresh of this
+    # week on last month's base is a better deploy than none. It keeps its old
+    # date, so the next build tries from nothing again.
+    if failed and whole and not resumed:
+        kept = build_cache.read()
+        if kept is not None and kept.fingerprint == build_cache.code_fingerprint():
+            logger.warning(
+                "Incomplete from nothing (%s). Falling back to the kept database.",
+                ", ".join(failed),
+            )
+            loader.close()
+            _discard(duckdb_path())
+            resumed, said = build_cache.restore(duckdb_path(), even_if_old=True)
+            logger.info("Kept database: %s", said)
+            if resumed:
+                loader = Loader(building=True)
+                failed = _build(loader, args, wanted, through)
+
+    logger.info(
+        "Build finished in %.0fs — disk %.0f MB, peak memory %.0f MB",
+        time.monotonic() - started,
+        loader.disk_usage_bytes() / 1e6,
+        _peak_rss_mb(),
+    )
+    if failed:
+        logger.error("Incomplete: %s", ", ".join(failed))
+        return 1
+    if whole:
+        # Closed first, so what is copied is the whole file and not a file and a log.
+        loader.close()
+        logger.info(
+            "Kept database: %s",
+            build_cache.save(duckdb_path(), built_from_nothing=not resumed),
+        )
+    return 0
+
+
+def _discard(path: str) -> None:
+    """Remove a database a failed build left behind, and its write-ahead log."""
+    for leftover in (path, path + ".wal"):
+        try:
+            os.unlink(leftover)
+        except FileNotFoundError:
+            pass
+
+
+def _build(loader: Loader, args: argparse.Namespace, wanted: list[str], through: int) -> list[str]:
+    """Fetch the sources and build the derived tables. Returns what failed."""
     failed: list[str] = []
 
     if not args.derived_only:
@@ -164,16 +224,7 @@ def main(argv: list[str] | None = None) -> int:
                 failed.append(name)
         logger.info("derived tables in %.0fs", time.monotonic() - step)
 
-    logger.info(
-        "Build finished in %.0fs — disk %.0f MB, peak memory %.0f MB",
-        time.monotonic() - started,
-        loader.disk_usage_bytes() / 1e6,
-        _peak_rss_mb(),
-    )
-    if failed:
-        logger.error("Incomplete: %s", ", ".join(failed))
-        return 1
-    return 0
+    return failed
 
 
 if __name__ == "__main__":
