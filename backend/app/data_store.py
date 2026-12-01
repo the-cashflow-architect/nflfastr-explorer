@@ -105,7 +105,13 @@ DATASETS: dict[str, DatasetConfig] = {
     "play_by_play": DatasetConfig(
         source_id="pbp",
         name="Play Explorer",
-        description="Individual play-by-play rows from nflfastR — filter down to specific situations, players, and outcomes.",
+        description=(
+            "Individual play-by-play rows from nflfastR — filter down to specific "
+            "situations, players, and outcomes. Only the most recent seasons' raw "
+            "plays are searchable here, and the window below is exactly what is "
+            "loaded. Every earlier game still has its drives, win probability and "
+            "full play log on its own game page."
+        ),
         # Play-by-play is the one table too large to hold whole: the loader keeps
         # the recent seasons resident and materialises older ones per season on
         # demand, which a whole-table query surface cannot reach. The window this
