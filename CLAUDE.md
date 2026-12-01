@@ -7,7 +7,8 @@ product only once it is **deployed to production**. Two consequences, and they a
 negotiable:
 
 - **Push directly to `main` and deploy.** No pull requests, no review gates, no "ready for
-  your review". The repository is not public and there is no second pair of eyes coming.
+  your review". The repository **is public** on GitHub (checked 1 Dec 2026), so nothing secret is
+  ever committed here — and there is still no second pair of eyes coming.
 - **"Done" means deployed.** A green build on a branch is not a deliverable. If it is not
   live, it does not exist yet.
 
@@ -75,7 +76,7 @@ chart idioms and no pie charts. Full detail in `docs/SPEC.md` section 6.
 
 Three gates, in order, and the third is the one that catches what matters:
 
-    cd backend && python -m pytest -q          # 395 tests, no network
+    cd backend && python -m pytest -q          # 398 tests, no network
     cd frontend && npx tsc -b && npx oxlint --deny-warnings && npm run build
     cd frontend && npm run review              # a real browser over every route
 
@@ -93,6 +94,17 @@ test that reaches the network.
 files and writes a database every later start simply opens. Measured on real data: about four
 minutes, ~200 MB on disk, 313 MB peak memory. `--report` shows what is loaded and whether the
 derived tables are current.
+
+In production the API has no disk, so Render runs that job inside `gridiron-api`'s build step
+and the database ships with the deploy. **The live data is exactly as old as the API's last
+deploy.** `/api/coverage` reports that as `data_refreshed_at`, the only date a page may print
+as "updated" — `generated_at` is the moment of asking and is always today. Nothing redeploys
+on a schedule yet (the "Keep the data current during the season" card in Profusia), so a
+quiet repository means a stale site.
+
+Both fixture seasons are finished. Anything that behaves differently in a season under way —
+which week or season a page opens on — the fixture cannot show by itself: take results off
+the fixture in a test, or look at a real build mid-season.
 
 Building and serving have separate memory budgets on purpose — the serving budget cannot
 build 27 seasons, and finds out at commit time rather than while streaming.
