@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vite'
+import { copyFileSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -21,8 +22,32 @@ const cacheBuster = createHash('sha256')
   .digest('hex')
   .slice(0, 12)
 
+/**
+ * A second copy of the app shell, named 404.html.
+ *
+ * Every page here has a permanent address, but the host only has a file for
+ * `/`. Without a rewrite rule on the host, a shared link to /players/… finds no
+ * file and gets a bare "Not Found". A static host that serves 404.html for a
+ * missing path hands the visitor the app instead, and the router renders the
+ * address they asked for. It is the fallback, not the fix: the response still
+ * carries a 404 status until the host rewrites unknown paths to /index.html.
+ */
+function notFoundIsTheApp(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'not-found-is-the-app',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    closeBundle() {
+      copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html'))
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), notFoundIsTheApp()],
   define: { __CACHE_BUSTER__: JSON.stringify(cacheBuster) },
   server: {
     proxy: {
