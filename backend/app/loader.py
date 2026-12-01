@@ -43,6 +43,7 @@ import requests
 
 from . import sources
 from .config import (
+    DOWNLOAD_BUILD_RETRIES,
     DOWNLOAD_RETRIES,
     DOWNLOAD_TIMEOUT,
     DUCKDB_BUILD_MEMORY_LIMIT,
@@ -213,7 +214,9 @@ class Loader:
         """
         suffix = ".csv" if url.endswith(".csv") else ".parquet"
         last: Exception | None = None
-        for attempt in range(DOWNLOAD_RETRIES):
+        # The build can afford to wait out a bad minute upstream; a request cannot.
+        attempts = DOWNLOAD_BUILD_RETRIES if self.building else DOWNLOAD_RETRIES
+        for attempt in range(attempts):
             fd, path = tempfile.mkstemp(suffix=suffix, dir=self._tmp_dir)
             try:
                 with requests.get(url, stream=True, timeout=DOWNLOAD_TIMEOUT) as resp:
@@ -235,7 +238,7 @@ class Loader:
                 if status == 404:
                     raise
                 last = exc
-                if attempt + 1 < DOWNLOAD_RETRIES:
+                if attempt + 1 < attempts:
                     delay = 2 ** attempt
                     logger.warning(
                         "Download failed (%s), retrying in %ss: %s", exc, delay, url
@@ -244,7 +247,7 @@ class Loader:
             except BaseException:
                 _unlink(path)
                 raise
-        raise RuntimeError(f"Could not download {url} after {DOWNLOAD_RETRIES} attempts") from last
+        raise RuntimeError(f"Could not download {url} after {attempts} attempts") from last
 
     @contextmanager
     def _fetched(self, url: str) -> Iterator[str]:

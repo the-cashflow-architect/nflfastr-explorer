@@ -92,6 +92,15 @@ DOWNLOAD_TIMEOUT = _int_env("DOWNLOAD_TIMEOUT", 180)
 # download ends a three-minute job.
 DOWNLOAD_RETRIES = _int_env("DOWNLOAD_RETRIES", 4)
 
+# The same, for the build job. Four attempts wait 1, 2 and 4 seconds between
+# them — seven seconds in all — and on 1 December 2026 GitHub answered 500 for
+# one file for longer than that: the build stopped at "Incomplete: injuries",
+# the deploy failed, and the site kept its old data. The build is all or
+# nothing across some six hundred files and now runs unattended every week, so
+# it waits out a bad minute (1+2+4+8+16+32 seconds) rather than lose the week.
+# Serving keeps the short number: a visitor's request must not hang for a minute.
+DOWNLOAD_BUILD_RETRIES = _int_env("DOWNLOAD_BUILD_RETRIES", 7)
+
 # Hard ceiling on an export. Without this, an unfiltered play-by-play export
 # materialises the entire table in memory and takes the process down.
 EXPORT_MAX_ROWS = _int_env("EXPORT_MAX_ROWS", 100_000)
