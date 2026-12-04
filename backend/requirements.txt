@@ -1,4 +1,8 @@
 fastapi>=0.115.0
+# FastAPI's own request telemetry calls opentelemetry-api's get_logger with the
+# pre-1.46 signature; 1.46.0 (published 4 Dec 2026) made every request a 500 in
+# production. Lift the cap only once a FastAPI release says it supports 1.46.
+opentelemetry-api>=1.45,<1.46
 uvicorn[standard]>=0.32.0
 duckdb>=1.1.0
 pydantic>=2.9.0
