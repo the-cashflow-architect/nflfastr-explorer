@@ -1,11 +1,35 @@
-fastapi>=0.115.0
-# FastAPI's own request telemetry calls opentelemetry-api's get_logger with the
-# pre-1.46 signature; 1.46.0 (published 4 Dec 2026) made every request a 500 in
-# production. Lift the cap only once a FastAPI release says it supports 1.46.
-opentelemetry-api>=1.45,<1.46
-uvicorn[standard]>=0.32.0
-duckdb>=1.1.0
-pydantic>=2.9.0
-numpy>=2.0.0
-pandas>=2.0.0
-requests>=2.32.0
+# Exact versions, so a deploy installs what the last good deploy did.
+# Every deploy installs from scratch: on 4 Dec 2026 an opentelemetry-api
+# release published that morning made every API request a 500. This set is
+# the one Render installed for the deploy that fixed it (commit 6cfd32f).
+# The ranges live in requirements.in; see its header for how to upgrade.
+# uvloop has no Windows build; install requirements.in there for local work.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+charset_normalizer==3.5.3
+click==8.5.1
+duckdb==2.0.1
+fastapi==0.165.1
+h11==0.16.0
+httptools==0.9.0
+idna==3.21
+numpy==2.4.6
+opentelemetry-api==1.45.3
+pandas==3.1.2
+pydantic==2.14.4
+pydantic-core==2.50.5
+python-dateutil==4.0.0
+python-dotenv==1.2.4
+pyyaml==6.0.4
+requests==2.34.2
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+tzdata==2026.6
+urllib3==2.8.0
+uvicorn[standard]==0.55.0
+uvloop==0.23.0
+watchfiles==1.3.0
+websockets==17.4

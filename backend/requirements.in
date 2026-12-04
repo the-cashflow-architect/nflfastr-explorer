@@ -1,0 +1,16 @@
+# What the API needs, as ranges. NOT what gets installed: Render and CI install
+# requirements.txt, which pins every package to the set that last deployed
+# cleanly. To upgrade: pip install -r requirements.in in a fresh venv, run the
+# three gates in CLAUDE.md, then write the result into requirements.txt with
+# `pip freeze` (keep only these packages and their dependencies).
+fastapi>=0.115.0
+# FastAPI's own request telemetry calls opentelemetry-api's get_logger with the
+# pre-1.46 signature; 1.46.0 (published 4 Dec 2026) made every request a 500 in
+# production. Lift the cap only once a FastAPI release says it supports 1.46.
+opentelemetry-api>=1.45,<1.46
+uvicorn[standard]>=0.32.0
+duckdb>=1.1.0
+pydantic>=2.9.0
+numpy>=2.0.0
+pandas>=2.0.0
+requests>=2.32.0
