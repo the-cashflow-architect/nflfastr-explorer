@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 
 /**
- * The same four destinations on all five player routes.
+ * The same destinations on every player route (the fifth, quarterbacks only).
  *
  * Before this, the sub-pages had three different ways in and no way across:
  * splits were reachable only by prose on the game log, so the one thing this
@@ -18,7 +18,7 @@ export function PlayerSubNav({
 }: {
   gsisId: string
   slug?: string
-  available?: { splits?: boolean; advanced?: boolean; gamelog?: boolean }
+  available?: { splits?: boolean; advanced?: boolean; gamelog?: boolean; win_probability?: boolean }
 }) {
   const base = `/players/${gsisId}`
   const items = [
@@ -26,6 +26,8 @@ export function PlayerSubNav({
     { to: `${base}/gamelog`, label: 'Game log', show: available?.gamelog !== false },
     { to: `${base}/splits`, label: 'Splits', show: available?.splits !== false },
     { to: `${base}/advanced`, label: 'Advanced', show: available?.advanced !== false },
+    // Quarterbacks only, and only once the hub has said so: it ranks against them.
+    { to: `${base}/win-probability`, label: 'Win probability', show: available?.win_probability === true },
   ].filter((item) => item.show)
 
   return (

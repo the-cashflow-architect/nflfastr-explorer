@@ -402,6 +402,23 @@ SOURCES: tuple[Source, ...] = (
         coverage_note="ESPN's own metric, republished by nflverse. From 2006.",
     ),
     Source(
+        id="qbr_week",
+        table="qbr_week",
+        name="ESPN Total QBR (game)",
+        description=(
+            "ESPN's Total QBR for each quarterback's game, regular season and playoffs. "
+            "Read for a playoff game's QBR, which the season file only gives pooled."
+        ),
+        url=f"{RELEASE}/espn_data/qbr_week_level.parquet",
+        grain="single",
+        first_season=QBR_FIRST_SEASON,
+        columns=(
+            "season", "season_type", "game_week", "week_text", "player_id",
+            "name_display", "team_abb", "opp_abb", "qbr_total", "qb_plays",
+        ),
+        coverage_note="ESPN's own metric, republished by nflverse. From 2006.",
+    ),
+    Source(
         id="officials",
         table="officials",
         name="Officials",

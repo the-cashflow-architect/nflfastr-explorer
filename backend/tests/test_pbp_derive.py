@@ -72,9 +72,9 @@ def test_every_play_falls_into_at_least_one_bucket(built_loader, season):
 # --- shape and idempotency ---------------------------------------------------
 
 
-def test_derived_tables_are_the_six_the_coverage_endpoint_reports(derived):
+def test_derived_tables_are_the_seven_the_coverage_endpoint_reports(derived):
     names = derived_tables()
-    assert len(names) == 6
+    assert len(names) == 7
     for name in names:
         assert derived.table_exists(name), name
         assert derived.row_count(name) > 0, name

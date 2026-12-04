@@ -750,6 +750,8 @@ These override anything in section 3 that contradicts them.
 | `derived_game_team_stats` | built from pbp during ETL | 1999–2025 | 2 rows/game ≈ 15k rows ≈ 3 MB. |
 | `derived_player_game_epa` | built from pbp during ETL | 1999–2025 | ~13k rows/season ≈ 350k rows, narrow ≈ 22 MB. |
 | `derived_player_season_situational` | built from pbp during ETL | 1999–2025 | ~1,200 players × 16 fixed buckets ≈ 19k rows/season ≈ 520k rows, narrow ≈ 35 MB. |
+| `derived_qb_game_wp` | built from pbp during ETL (added Dec 2026) | 1999 onward | One row per passer, game and 5% win-probability bucket — measured on the real files at ~5,800 rows/season ≈ 160k rows. Counts only; feeds the player Win probability tab, where any window re-pools from them. |
+| `qbr_week` | {release}/espn_data/qbr_week_level.parquet | 2006 onward | ESPN's per-game QBR (≈ 11k rows); read for a playoff game's QBR. |
 | `derived_standings_and_ratings` | built from games.csv at load | 1999–2025 | 864 rows ≈ <1 MB. |
 
 ### 4.2 Play-by-play column projection

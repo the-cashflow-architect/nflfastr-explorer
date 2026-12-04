@@ -1,10 +1,10 @@
-"""Six derived tables that keep the value of 27 seasons of plays without keeping
+"""Seven derived tables that keep the value of 27 seasons of plays without keeping
 27 seasons of plays.
 
 Play-by-play is the only dataset here that cannot live in the database whole: the
 projection alone is roughly 55 MB per six seasons, and the site wants drive charts,
 win-probability curves and career splits back to 1999. So the plays are read once,
-per season, and reduced to the six narrow tables below — together a few tens of
+per season, and reduced to the seven narrow tables below — together a few tens of
 megabytes for the whole window, and none of them needs a play scan at request time.
 
 Three constraints shape everything in this module.
@@ -470,6 +470,88 @@ r AS (
     return head + "\n  UNION ALL\n".join(branches) + "\n"
 
 
+# --- derived_qb_game_wp --------------------------------------------------------
+
+#: Width of one win-probability bucket, in percentage points. Five gives twenty
+#: buckets, which is what lets a visitor drag a window (10-90%, 20-80%) and have
+#: every figure re-pooled from stored counts rather than from a play scan.
+WP_BUCKET_WIDTH = 5
+WP_BUCKETS = 100 // WP_BUCKET_WIDTH
+
+
+def _qb_game_wp_sql(relation: str, season: int) -> str:
+    # One row per (game, quarterback, win-probability bucket), counts only.
+    #
+    # Who counts: everyone credited with a pass or a sack in that game. A running
+    # back's lone trick pass gives him rows too; the cohorts that rank these rows
+    # apply a pass-attempt bar, so he never reaches a percentile.
+    #
+    # Which plays are "his", measured on the published 2019 file:
+    #   * a dropback is `pass = 1` with him as passer (passes and sacks) or as
+    #     rusher (scrambles: pass = 1, rush = 0, rusher id set — 838 of them);
+    #   * a designed run of his own is `rush = 1, pass = 0` with him as rusher.
+    #     Kneels carry rush = 0 and spikes pass = 0, so neither is a play here —
+    #     this is the set RBSDM's "QB plays" use;
+    #   * aborted snaps are left out (102 of them that year are filed as runs by
+    #     the quarterback), and so are two-point tries, which are not downs.
+    # EPA is `qb_epa` throughout, nflfastR's quarterback-credit column.
+    #
+    # The passing line is the official one: an attempt is a `pass` or `qb_spike`
+    # play with him as passer and no sack (18,555 against nflfastR's 18,556
+    # `pass_attempt` in 2019), and passing yards are `yards_gained` on a
+    # completion, which equals `passing_yards` on all 11,778 completions that year.
+    #
+    # The bucket is the offence's win probability at the snap. A play with no
+    # win probability keeps a NULL bucket: it counts in "all plays" and in no
+    # window, rather than being dropped or guessed into one.
+    return f"""
+WITH {_source(relation, season)},
+passers AS (
+  SELECT DISTINCT game_id, passer_player_id AS gsis_id
+  FROM p WHERE passer_player_id IS NOT NULL
+),
+q AS (
+  SELECT p.*, x.gsis_id,
+    -- coalesce: on a run the passer id is NULL, and NULL = id is NULL, not false.
+    coalesce(p.passer_player_id = x.gsis_id, false) AS as_passer
+  FROM p
+  JOIN passers x
+    ON x.game_id = p.game_id
+   AND (p.passer_player_id = x.gsis_id OR p.rusher_player_id = x.gsis_id)
+  WHERE coalesce(p.two_point_attempt, 0) = 0
+    AND coalesce(p."desc", '') NOT ILIKE '%(Aborted)%'
+),
+r AS (
+  SELECT *,
+    (("pass" = 1) OR (NOT as_passer AND rush = 1 AND coalesce("pass", 0) = 0)) AS qb_play,
+    (as_passer AND coalesce(sack, 0) = 0 AND play_type IN ('pass', 'qb_spike')) AS attempt,
+    CASE WHEN wp IS NULL THEN NULL
+         ELSE least(greatest(CAST(floor(wp * {WP_BUCKETS}) AS INTEGER), 0), {WP_BUCKETS - 1})
+    END AS wp_bucket
+  FROM q
+)
+SELECT
+  game_id,
+  {int(season)} AS season,
+  arg_min(season_type, play_id) AS season_type,
+  arg_min(CAST(week AS INTEGER), play_id) AS week,
+  gsis_id,
+  arg_min(posteam, play_id) AS team,
+  wp_bucket,
+  count(*) FILTER (WHERE qb_play) AS plays,
+  sum(CAST(qb_epa AS DOUBLE)) FILTER (WHERE qb_play) AS epa_total,
+  count(*) FILTER (WHERE attempt) AS attempts,
+  count(*) FILTER (WHERE attempt AND complete_pass = 1) AS completions,
+  coalesce(sum(CAST(yards_gained AS DOUBLE)) FILTER (WHERE attempt AND complete_pass = 1), 0) AS passing_yards,
+  count(*) FILTER (WHERE as_passer AND pass_touchdown = 1) AS pass_touchdowns,
+  count(*) FILTER (WHERE as_passer AND interception = 1) AS interceptions,
+  count(*) FILTER (WHERE as_passer AND sack = 1) AS sacks
+FROM r
+GROUP BY game_id, gsis_id, wp_bucket
+HAVING count(*) FILTER (WHERE qb_play OR attempt) > 0
+"""
+
+
 TABLES: tuple[DerivedTable, ...] = (
     DerivedTable(
         name="derived_drives",
@@ -603,6 +685,33 @@ TABLES: tuple[DerivedTable, ...] = (
             ("sack_epa", "DOUBLE"),
         ),
         build=_situational_sql,
+    ),
+    DerivedTable(
+        name="derived_qb_game_wp",
+        description=(
+            "Per quarterback, game and 5% win-probability bucket: plays, EPA and the "
+            "passing line, so any win-probability window re-pools from counts."
+        ),
+        columns=(
+            ("game_id", "VARCHAR"),
+            ("season", "INTEGER"),
+            ("season_type", "VARCHAR"),
+            ("week", "INTEGER"),
+            ("gsis_id", "VARCHAR"),
+            ("team", "VARCHAR"),
+            # 0-19, the offence's win probability at the snap in 5% steps; NULL
+            # when the play has none (it counts in "all plays" and no window).
+            ("wp_bucket", "INTEGER"),
+            ("plays", "INTEGER"),
+            ("epa_total", "DOUBLE"),
+            ("attempts", "INTEGER"),
+            ("completions", "INTEGER"),
+            ("passing_yards", "DOUBLE"),
+            ("pass_touchdowns", "INTEGER"),
+            ("interceptions", "INTEGER"),
+            ("sacks", "INTEGER"),
+        ),
+        build=_qb_game_wp_sql,
     ),
 )
 
@@ -739,7 +848,7 @@ def _build_all_seasons(loader) -> None:
     """Derive every season that needs it, out of those play-by-play covers.
 
     This is the expensive half of the build job, and it is the reason the site
-    can answer questions about 2003 without holding 2003's plays: the six tables
+    can answer questions about 2003 without holding 2003's plays: the seven tables
     below are what survives after the season is released.
     """
     from .. import sources

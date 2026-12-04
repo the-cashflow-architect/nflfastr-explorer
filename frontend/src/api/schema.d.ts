@@ -384,6 +384,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/players/{gsis_id}/win-probability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Player Win Probability */
+        get: operations["get_player_win_probability_api_players__gsis_id__win_probability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -605,6 +622,11 @@ export interface components {
             splits: boolean;
             /** Splits Note */
             splits_note?: string | null;
+            /**
+             * Win Probability
+             * @default false
+             */
+            win_probability: boolean;
         };
         /** BestValueCohort */
         BestValueCohort: {
@@ -3456,12 +3478,80 @@ export interface components {
             /** Points Stored */
             points_stored: number;
         };
+        /** WinProbabilityResponse */
+        WinProbabilityResponse: {
+            /** Bucket Width */
+            bucket_width: number;
+            cohort?: components["schemas"]["WpCohort"] | null;
+            /** Computed By Us */
+            computed_by_us: boolean;
+            /** Display Name */
+            display_name?: string | null;
+            /** Filtered */
+            filtered: boolean;
+            /** Games */
+            games: string;
+            /** Gsis Id */
+            gsis_id: string;
+            /** Hi */
+            hi: number;
+            /** Lo */
+            lo: number;
+            /** Method Note */
+            method_note: string;
+            /** Note */
+            note?: string | null;
+            /** Position Group */
+            position_group?: string | null;
+            /** Qbr Note */
+            qbr_note: string;
+            /** Rows */
+            rows?: components["schemas"]["WpRow"][] | null;
+            total?: components["schemas"]["WpTotal"] | null;
+            unavailable?: components["schemas"]["WpUnavailable"] | null;
+        };
         /** Window */
         Window: {
             /** First Season */
             first_season: number;
             /** Last Season */
             last_season: number;
+        };
+        /** WpCohort */
+        WpCohort: {
+            /** Computed By Us */
+            computed_by_us: boolean;
+            /** Min Window Plays */
+            min_window_plays: number;
+            /** Qbr Size */
+            qbr_size: number;
+            /** Qualification */
+            qualification: string;
+            /** Scale */
+            scale: components["schemas"]["WpScale"][];
+            /** Size */
+            size: number;
+            /** Unit */
+            unit: string;
+        };
+        /** WpGame */
+        WpGame: {
+            /** Game Href */
+            game_href: string;
+            /** Game Id */
+            game_id: string;
+            /** Home Away */
+            home_away: string;
+            /** Opp Score */
+            opp_score?: number | null;
+            /** Opponent */
+            opponent?: string | null;
+            /** Result */
+            result?: string | null;
+            /** Round */
+            round?: string | null;
+            /** Team Score */
+            team_score?: number | null;
         };
         /** WpMarker */
         WpMarker: {
@@ -3480,6 +3570,17 @@ export interface components {
             /** Team */
             team?: string | null;
         };
+        /** WpPercentiles */
+        WpPercentiles: {
+            /** Epa Per Play */
+            epa_per_play?: number | null;
+            /** Passer Rating */
+            passer_rating?: number | null;
+            /** Qbr */
+            qbr?: number | null;
+            /** Td Int */
+            td_int?: number | null;
+        };
         /** WpPoint */
         WpPoint: {
             /** Away Score */
@@ -3492,6 +3593,110 @@ export interface components {
             play_id?: number | null;
             /** Secs */
             secs?: number | null;
+        };
+        /** WpRow */
+        WpRow: {
+            /** Attempts */
+            attempts: number;
+            /** Completions */
+            completions: number;
+            /** Epa */
+            epa?: number | null;
+            /** Epa Per Play */
+            epa_per_play?: number | null;
+            game?: components["schemas"]["WpGame"] | null;
+            /** Games */
+            games: number;
+            /** In Cohort */
+            in_cohort: boolean;
+            /** In Progress */
+            in_progress: boolean;
+            /** Interceptions */
+            interceptions: number;
+            /** Low Sample */
+            low_sample: boolean;
+            /** Passer Rating */
+            passer_rating?: number | null;
+            percentiles: components["schemas"]["WpPercentiles"];
+            /** Plays */
+            plays: number;
+            /** Plays All */
+            plays_all: number;
+            /** Qbr */
+            qbr?: number | null;
+            /** Sacks */
+            sacks: number;
+            /** Season */
+            season: number;
+            /** Td Int */
+            td_int?: number | null;
+            /** Team */
+            team?: string | null;
+            /** Touchdowns */
+            touchdowns: number;
+            /** Yards */
+            yards: number;
+        };
+        /** WpScale */
+        WpScale: {
+            /** Filterable */
+            filterable: boolean;
+            /** First Season */
+            first_season?: number | null;
+            /** Label */
+            label: string;
+            /** Last Season */
+            last_season?: number | null;
+            /** Median */
+            median?: number | null;
+            /** Metric */
+            metric: string;
+            /** N */
+            n: number;
+            /** No Int Share */
+            no_int_share?: number | null;
+            /** P10 */
+            p10?: number | null;
+            /** P90 */
+            p90?: number | null;
+        };
+        /** WpTotal */
+        WpTotal: {
+            /** Attempts */
+            attempts: number;
+            /** Completions */
+            completions: number;
+            /** Epa */
+            epa?: number | null;
+            /** Epa Per Play */
+            epa_per_play?: number | null;
+            /** Games */
+            games: number;
+            /** Interceptions */
+            interceptions: number;
+            /** Passer Rating */
+            passer_rating?: number | null;
+            /** Plays */
+            plays: number;
+            /** Plays All */
+            plays_all: number;
+            /** Sacks */
+            sacks: number;
+            /** Seasons */
+            seasons: number;
+            /** Td Int */
+            td_int?: number | null;
+            /** Touchdowns */
+            touchdowns: number;
+            /** Yards */
+            yards: number;
+        };
+        /** WpUnavailable */
+        WpUnavailable: {
+            /** Reason */
+            reason: string;
+            /** Why */
+            why: string;
         };
         /** DraftPick */
         app__routers__draft__DraftPick: {
@@ -4495,6 +4700,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SplitsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_player_win_probability_api_players__gsis_id__win_probability_get: {
+        parameters: {
+            query?: {
+                games?: string;
+                lo?: number;
+                hi?: number;
+            };
+            header?: never;
+            path: {
+                gsis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinProbabilityResponse"];
                 };
             };
             /** @description Validation Error */

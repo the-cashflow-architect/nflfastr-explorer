@@ -243,6 +243,11 @@
               }
             ],
             "title": "Splits Note"
+          },
+          "win_probability": {
+            "default": false,
+            "title": "Win Probability",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11705,6 +11710,136 @@
         "title": "WinProbability",
         "type": "object"
       },
+      "WinProbabilityResponse": {
+        "properties": {
+          "bucket_width": {
+            "title": "Bucket Width",
+            "type": "integer"
+          },
+          "cohort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WpCohort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "computed_by_us": {
+            "title": "Computed By Us",
+            "type": "boolean"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "filtered": {
+            "title": "Filtered",
+            "type": "boolean"
+          },
+          "games": {
+            "title": "Games",
+            "type": "string"
+          },
+          "gsis_id": {
+            "title": "Gsis Id",
+            "type": "string"
+          },
+          "hi": {
+            "title": "Hi",
+            "type": "integer"
+          },
+          "lo": {
+            "title": "Lo",
+            "type": "integer"
+          },
+          "method_note": {
+            "title": "Method Note",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "position_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Group"
+          },
+          "qbr_note": {
+            "title": "Qbr Note",
+            "type": "string"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WpRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WpTotal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WpUnavailable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "gsis_id",
+          "games",
+          "lo",
+          "hi",
+          "filtered",
+          "bucket_width",
+          "computed_by_us",
+          "method_note",
+          "qbr_note"
+        ],
+        "title": "WinProbabilityResponse",
+        "type": "object"
+      },
       "Window": {
         "properties": {
           "first_season": {
@@ -11721,6 +11856,130 @@
           "last_season"
         ],
         "title": "Window",
+        "type": "object"
+      },
+      "WpCohort": {
+        "properties": {
+          "computed_by_us": {
+            "title": "Computed By Us",
+            "type": "boolean"
+          },
+          "min_window_plays": {
+            "title": "Min Window Plays",
+            "type": "integer"
+          },
+          "qbr_size": {
+            "title": "Qbr Size",
+            "type": "integer"
+          },
+          "qualification": {
+            "title": "Qualification",
+            "type": "string"
+          },
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/WpScale"
+            },
+            "title": "Scale",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "qualification",
+          "size",
+          "qbr_size",
+          "min_window_plays",
+          "scale",
+          "computed_by_us"
+        ],
+        "title": "WpCohort",
+        "type": "object"
+      },
+      "WpGame": {
+        "properties": {
+          "game_href": {
+            "title": "Game Href",
+            "type": "string"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "home_away": {
+            "title": "Home Away",
+            "type": "string"
+          },
+          "opp_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opp Score"
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opponent"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "team_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Score"
+          }
+        },
+        "required": [
+          "game_id",
+          "game_href",
+          "home_away"
+        ],
+        "title": "WpGame",
         "type": "object"
       },
       "WpMarker": {
@@ -11806,6 +12065,56 @@
         "title": "WpMarker",
         "type": "object"
       },
+      "WpPercentiles": {
+        "properties": {
+          "epa_per_play": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epa Per Play"
+          },
+          "passer_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passer Rating"
+          },
+          "qbr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qbr"
+          },
+          "td_int": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Td Int"
+          }
+        },
+        "title": "WpPercentiles",
+        "type": "object"
+      },
       "WpPoint": {
         "properties": {
           "away_score": {
@@ -11865,6 +12174,373 @@
           }
         },
         "title": "WpPoint",
+        "type": "object"
+      },
+      "WpRow": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "completions": {
+            "title": "Completions",
+            "type": "integer"
+          },
+          "epa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epa"
+          },
+          "epa_per_play": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epa Per Play"
+          },
+          "game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WpGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "in_cohort": {
+            "title": "In Cohort",
+            "type": "boolean"
+          },
+          "in_progress": {
+            "title": "In Progress",
+            "type": "boolean"
+          },
+          "interceptions": {
+            "title": "Interceptions",
+            "type": "integer"
+          },
+          "low_sample": {
+            "title": "Low Sample",
+            "type": "boolean"
+          },
+          "passer_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passer Rating"
+          },
+          "percentiles": {
+            "$ref": "#/components/schemas/WpPercentiles"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "plays_all": {
+            "title": "Plays All",
+            "type": "integer"
+          },
+          "qbr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qbr"
+          },
+          "sacks": {
+            "title": "Sacks",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "td_int": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Td Int"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "touchdowns": {
+            "title": "Touchdowns",
+            "type": "integer"
+          },
+          "yards": {
+            "title": "Yards",
+            "type": "number"
+          }
+        },
+        "required": [
+          "season",
+          "in_progress",
+          "games",
+          "plays",
+          "plays_all",
+          "attempts",
+          "completions",
+          "yards",
+          "touchdowns",
+          "interceptions",
+          "sacks",
+          "percentiles",
+          "in_cohort",
+          "low_sample"
+        ],
+        "title": "WpRow",
+        "type": "object"
+      },
+      "WpScale": {
+        "properties": {
+          "filterable": {
+            "title": "Filterable",
+            "type": "boolean"
+          },
+          "first_season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Season"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Season"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "no_int_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Int Share"
+          },
+          "p10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90"
+          }
+        },
+        "required": [
+          "metric",
+          "label",
+          "filterable",
+          "n"
+        ],
+        "title": "WpScale",
+        "type": "object"
+      },
+      "WpTotal": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "completions": {
+            "title": "Completions",
+            "type": "integer"
+          },
+          "epa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epa"
+          },
+          "epa_per_play": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epa Per Play"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "interceptions": {
+            "title": "Interceptions",
+            "type": "integer"
+          },
+          "passer_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passer Rating"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "plays_all": {
+            "title": "Plays All",
+            "type": "integer"
+          },
+          "sacks": {
+            "title": "Sacks",
+            "type": "integer"
+          },
+          "seasons": {
+            "title": "Seasons",
+            "type": "integer"
+          },
+          "td_int": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Td Int"
+          },
+          "touchdowns": {
+            "title": "Touchdowns",
+            "type": "integer"
+          },
+          "yards": {
+            "title": "Yards",
+            "type": "number"
+          }
+        },
+        "required": [
+          "seasons",
+          "games",
+          "plays",
+          "plays_all",
+          "attempts",
+          "completions",
+          "yards",
+          "touchdowns",
+          "interceptions",
+          "sacks"
+        ],
+        "title": "WpTotal",
+        "type": "object"
+      },
+      "WpUnavailable": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "why"
+        ],
+        "title": "WpUnavailable",
         "type": "object"
       },
       "app__routers__draft__DraftPick": {
@@ -14437,6 +15113,85 @@
           }
         },
         "summary": "Get Player Splits",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/players/{gsis_id}/win-probability": {
+      "get": {
+        "operationId": "get_player_win_probability_api_players__gsis_id__win_probability_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gsis_id",
+            "required": true,
+            "schema": {
+              "title": "Gsis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "games",
+            "required": false,
+            "schema": {
+              "default": "reg",
+              "pattern": "^(reg|post|final)$",
+              "title": "Games",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lo",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 95,
+              "minimum": 0,
+              "multipleOf": 5,
+              "title": "Lo",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hi",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 5,
+              "multipleOf": 5,
+              "title": "Hi",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinProbabilityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Player Win Probability",
         "tags": [
           "players"
         ]

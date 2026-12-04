@@ -1,4 +1,4 @@
-import { useIsRestoring, useQuery, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
+import { keepPreviousData, useIsRestoring, useQuery, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
 import { api, NotSavedOfflineError } from './client'
 import type { operations } from './schema'
 import { CACHE_MAX_AGE } from '../lib/offline'
@@ -34,6 +34,7 @@ export type PlayerPercentiles = Ok<'get_player_percentiles_api_players__gsis_id_
 export type PlayerGameLog = Ok<'get_player_gamelog_api_players__gsis_id__gamelog_get'>
 export type PlayerSplits = Ok<'get_player_splits_api_players__gsis_id__splits_get'>
 export type PlayerAdvanced = Ok<'get_player_advanced_api_players__gsis_id__advanced_get'>
+export type PlayerWinProbability = Ok<'get_player_win_probability_api_players__gsis_id__win_probability_get'>
 export type TeamIndex = Ok<'get_team_index_api_teams_get'>
 export type Franchise = Ok<'get_franchise_api_teams__abbr__get'>
 export type TeamSeason = Ok<'get_team_season_api_teams__abbr___season__get'>
@@ -53,6 +54,7 @@ export type PlayerIndexParams = Params<'get_players_api_players_get'>
 export type PlayerGameLogParams = Params<'get_player_gamelog_api_players__gsis_id__gamelog_get'>
 export type PlayerSplitsParams = Params<'get_player_splits_api_players__gsis_id__splits_get'>
 export type PlayerAdvancedParams = Params<'get_player_advanced_api_players__gsis_id__advanced_get'>
+export type PlayerWinProbabilityParams = Params<'get_player_win_probability_api_players__gsis_id__win_probability_get'>
 export type PlayerPercentileParams = Params<'get_player_percentiles_api_players__gsis_id__percentiles_get'>
 export type GamePlaysParams = Params<'get_game_plays_api_games__game_id__plays_get'>
 export type LeaderboardParams = Params<'get_leaderboard_api_leaders__category___stat__get'>
@@ -160,6 +162,21 @@ export const usePlayerSplits = (gsisId: string | undefined, params?: PlayerSplit
     reference<PlayerSplits>(['player-splits', gsisId, params], `/api/players/${gsisId}/splits`, params ?? {}, {
       enabled: !!gsisId,
     }),
+  )
+
+/**
+ * The win-probability table. Dragging the window asks for a new answer, so the
+ * last one stays on screen until it arrives: a table that blanks on every step
+ * of a slider reads as broken.
+ */
+export const usePlayerWinProbability = (gsisId: string | undefined, params: PlayerWinProbabilityParams) =>
+  useReferenceQuery(
+    reference<PlayerWinProbability>(
+      ['player-win-probability', gsisId, params],
+      `/api/players/${gsisId}/win-probability`,
+      params ?? {},
+      { enabled: !!gsisId, placeholderData: keepPreviousData },
+    ),
   )
 
 export const usePlayerAdvanced = (gsisId: string | undefined, params?: PlayerAdvancedParams) =>

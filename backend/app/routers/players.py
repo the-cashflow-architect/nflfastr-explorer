@@ -1,4 +1,4 @@
-"""The six endpoints behind the player cockpit.
+"""The seven endpoints behind the player cockpit.
 
 Thin, like `routers/coverage.py`: every query lives in `app.repo.players` and
 `app.repo.percentiles`, and this module's only jobs are the HTTP contract and the
@@ -31,6 +31,7 @@ from pydantic import BaseModel
 from ..loader import SeasonBusy
 from ..repo import percentiles as percentiles_repo
 from ..repo import players as players_repo
+from ..repo import wp_splits as wp_splits_repo
 
 router = APIRouter(prefix="/api", tags=["players"])
 
@@ -272,6 +273,7 @@ class AvailableTabs(BaseModel):
     splits: bool
     splits_note: str | None = None
     advanced: bool
+    win_probability: bool = False
 
 
 class Era(BaseModel):
@@ -541,6 +543,133 @@ def get_player_splits(
         raise HTTPException(status_code=422, detail="season must be a year or 'career'.")
     return _found(
         _guard(players_repo.player_splits, gsis_id, season=season, season_type=type)
+    )
+
+
+# --- GET /api/players/{gsis_id}/win-probability -------------------------------------
+
+
+class WpPercentiles(BaseModel):
+    qbr: float | None = None
+    epa_per_play: float | None = None
+    passer_rating: float | None = None
+    td_int: float | None = None
+
+
+class WpGame(BaseModel):
+    game_id: str
+    game_href: str
+    round: str | None = None
+    opponent: str | None = None
+    home_away: str
+    team_score: int | None = None
+    opp_score: int | None = None
+    result: str | None = None
+
+
+class WpRow(BaseModel):
+    season: int
+    team: str | None = None
+    in_progress: bool
+    games: int
+    plays: int
+    plays_all: int
+    epa: float | None = None
+    epa_per_play: float | None = None
+    attempts: int
+    completions: int
+    yards: float
+    touchdowns: int
+    interceptions: int
+    sacks: int
+    passer_rating: float | None = None
+    td_int: float | None = None
+    qbr: float | None = None
+    percentiles: WpPercentiles
+    in_cohort: bool
+    low_sample: bool
+    game: WpGame | None = None
+
+
+class WpTotal(BaseModel):
+    seasons: int
+    games: int
+    plays: int
+    plays_all: int
+    attempts: int
+    completions: int
+    yards: float
+    touchdowns: int
+    interceptions: int
+    sacks: int
+    epa: float | None = None
+    epa_per_play: float | None = None
+    passer_rating: float | None = None
+    td_int: float | None = None
+
+
+class WpScale(BaseModel):
+    metric: str
+    label: str
+    filterable: bool
+    n: int
+    first_season: int | None = None
+    last_season: int | None = None
+    p10: float | None = None
+    median: float | None = None
+    p90: float | None = None
+    no_int_share: float | None = None
+
+
+class WpCohort(BaseModel):
+    unit: str
+    qualification: str
+    size: int
+    qbr_size: int
+    min_window_plays: int
+    scale: list[WpScale]
+    computed_by_us: bool
+
+
+class WpUnavailable(BaseModel):
+    reason: str
+    why: str
+
+
+class WinProbabilityResponse(BaseModel):
+    gsis_id: str
+    display_name: str | None = None
+    position_group: str | None = None
+    games: str
+    lo: int
+    hi: int
+    filtered: bool
+    bucket_width: int
+    computed_by_us: bool
+    method_note: str
+    qbr_note: str
+    unavailable: WpUnavailable | None = None
+    rows: list[WpRow] | None = None
+    total: WpTotal | None = None
+    cohort: WpCohort | None = None
+    note: str | None = None
+
+
+@router.get(
+    "/players/{gsis_id}/win-probability",
+    response_model=WinProbabilityResponse,
+    response_model_exclude_unset=True,
+)
+def get_player_win_probability(
+    gsis_id: str,
+    games: str = Query(default="reg", pattern="^(reg|post|final)$"),
+    lo: int = Query(default=0, ge=0, le=95, multiple_of=5),
+    hi: int = Query(default=100, ge=5, le=100, multiple_of=5),
+) -> Any:
+    if lo >= hi:
+        raise HTTPException(status_code=422, detail="lo must be below hi.")
+    return _found(
+        _guard(wp_splits_repo.player_wp_splits, gsis_id, games=games, lo=lo, hi=hi)
     )
 
 

@@ -46,6 +46,11 @@ const ROUTES = [
   ['player-gamelog', '/players/00-0000000/gamelog?season=2024'],
   ['player-splits', '/players/00-0000000/splits?season=2024'],
   ['player-advanced', '/players/00-0000000/advanced?season=2024'],
+  // Player 5 is the fixture quarterback who throws; 0 never holds the passer id.
+  ['player-win-probability', '/players/00-0000005/win-probability'],
+  ['player-win-probability-window', '/players/00-0000005/win-probability?wp=10-90'],
+  // The fixture has no playoff plays: an honest empty sentence, not a blank table.
+  ['player-win-probability-final', '/players/00-0000005/win-probability?games=final'],
   // No recent games in the fixture: blocks with no data must be absent, not empty.
   ['player-sparse', '/players/00-0000005'],
   ['teams-index', '/teams?season=2024'],

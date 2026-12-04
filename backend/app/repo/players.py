@@ -1001,6 +1001,9 @@ def player_hub(gsis_id: str, *, loader: Any = None) -> dict[str, Any] | None:
             )
         ),
         "advanced": True,
+        # Built from the passer's plays and ranked against quarterbacks, so it is
+        # offered where that comparison means something.
+        "win_probability": (group or "").upper() == "QB",
     }
     return payload
 

@@ -237,6 +237,14 @@ function FormulasSection({
         "A player's percentile is the share of a qualified cohort — same position group, same season, meeting that season's own volume qualifier (for example, the NFL's own attempts-per-team-game bar for quarterbacks) — at or below their value. The cohort size and qualifier are printed with every percentile strip so a thin cohort cannot pass for a wide one.",
     },
     {
+      id: 'win-probability',
+      label: 'Win-probability splits',
+      formula:
+        "A quarterback's plays are kept per game in 5% bands of his offence's win probability at the snap (nflfastR's model). Choosing a window, say 10–90%, sums the counts in those bands and recomputes everything from the sums: EPA per play over his dropbacks (passes, sacks, scrambles) and his own designed runs, the NFL passer rating over the attempts, and touchdowns per interception. Kneels, spikes, aborted snaps and two-point tries are not plays here. Each number's percentile is the share of qualified quarterbacks, measured in the same window, that it beats: regular seasons need 14 pass attempts per team game (the NFL's qualifier), postseasons 14 per playoff game played, single playoff games 14 attempts, and a filtered row also needs enough plays inside the window to be ranked. Seasons still being played are shown but not used as peers.",
+      limitation:
+        "QBR is ESPN's own figure, computed from ESPN's play data; it cannot be re-filtered by win probability, so it is shown for every play and ranked against the same quarterbacks' QBR. ESPN already discounts garbage time inside it. Passer rating, like the league's, ignores sacks and fumbles.",
+    },
+    {
       id: 'similarity',
       label: 'Similar players',
       formula:

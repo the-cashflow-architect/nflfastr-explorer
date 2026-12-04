@@ -7,6 +7,7 @@ import { PlayerHubPage } from './pages/Players/PlayerHubPage'
 import { PlayerGameLogPage } from './pages/Players/PlayerGameLogPage'
 import { PlayerSplitsPage } from './pages/Players/PlayerSplitsPage'
 import { PlayerAdvancedPage } from './pages/Players/PlayerAdvancedPage'
+import { PlayerWinProbabilityPage } from './pages/Players/PlayerWinProbabilityPage'
 import { TeamIndexPage } from './pages/Teams/TeamIndexPage'
 import { FranchisePage } from './pages/Teams/FranchisePage'
 import { TeamSeasonPage } from './pages/Teams/TeamSeasonPage'
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
       { path: 'players/:gsisId/gamelog', element: <PlayerGameLogPage /> },
       { path: 'players/:gsisId/splits', element: <PlayerSplitsPage /> },
       { path: 'players/:gsisId/advanced', element: <PlayerAdvancedPage /> },
+      { path: 'players/:gsisId/win-probability', element: <PlayerWinProbabilityPage /> },
       // The slug is decoration for humans and search engines; the id is the key.
       // It comes last so it never shadows the sub-pages above.
       { path: 'players/:gsisId/:slug', element: <PlayerHubPage /> },
