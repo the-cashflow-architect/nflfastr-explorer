@@ -55,6 +55,12 @@ GAMES_KINDS: tuple[GamesKind, ...] = ("reg", "post", "all")
 #: them; this only bounds the list of links printed beneath it.
 MAX_LISTED_GAMES = 60
 
+#: A section shows when at least one player averaged this much of its volume per
+#: game. Two quarterbacks would otherwise get a receiving block for five trick-play
+#: targets in eight seasons, and a defense block for tackles after interceptions.
+#: What is held back is named in the notes, not dropped silently.
+MIN_VOLUME_PER_GAME = 1.0
+
 _EPA_TABLE = "derived_player_game_epa"
 _PID_COLUMNS = ("player_id", "gsis_id", "player_gsis_id")
 
@@ -826,8 +832,13 @@ def player_versus(
             )
 
     sections: list[dict[str, Any]] = []
+    held_back: list[str] = []
     for section in SECTIONS:
-        if not any((section.volume(totals[pid]) or 0) > 0 for pid in wanted):
+        volumes = [(section.volume(totals[pid]) or 0, totals[pid].b("games") or 0) for pid in wanted]
+        if not any(volume > 0 for volume, _games in volumes):
+            continue
+        if not any(games and volume / games >= MIN_VOLUME_PER_GAME for volume, games in volumes):
+            held_back.append(section.label)
             continue
         rows: list[dict[str, Any]] = []
         for row in section.rows:
@@ -868,6 +879,13 @@ def player_versus(
             rows.append(entry)
         if rows:
             sections.append({"id": section.id, "label": section.label, "rows": rows})
+
+    if held_back:
+        names = " and ".join(held_back) if len(held_back) < 3 else ", ".join(held_back[:-1]) + " and " + held_back[-1]
+        notes.append(
+            f"{names} {'is' if len(held_back) == 1 else 'are'} left out: nobody here averaged one "
+            "such play a game in this span. Each player's page has the full line."
+        )
 
     under_way = [s for s in range(first, last + 1) if s == available_to and regular_season_under_way(loader, s)]
     if under_way:

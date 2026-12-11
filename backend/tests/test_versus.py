@@ -216,3 +216,15 @@ def test_the_endpoint_answers_and_never_claims_all_time(built_loader):
     assert client.get(f"/api/compare/players?ids={P0},00-9999999").status_code == 404
     assert client.get(f"/api/compare/players?ids={P0},{P1}&games=preseason").status_code == 422
     assert client.get(f"/api/compare/players?ids={P0},{P1}&first=2024&last=2001").status_code == 422
+
+
+def test_a_section_with_only_token_volume_is_held_back_and_named(built_loader):
+    # One target in eight fixture games for P0: below one a game for both players.
+    p5 = "00-0000005"
+    built_loader.ensure("player_season_reg")
+    cur = built_loader.cursor()
+    cur.execute("UPDATE player_season_reg SET targets = 0, receptions = 0 WHERE player_id IN (?, ?)", [P0, p5])
+    cur.execute("UPDATE player_season_reg SET targets = 1 WHERE player_id = ? AND season = 2024", [P0])
+    payload = versus.player_versus([P0, p5], loader=built_loader)
+    assert _section(payload, "receiving") is None
+    assert any(note.startswith("Receiving is left out") for note in payload["notes"])
