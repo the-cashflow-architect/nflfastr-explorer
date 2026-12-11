@@ -14,9 +14,16 @@ import { ComputedByUs, Empty } from '../../components/ui/Honesty'
 import { PageHeader, PrimaryAction, Section, Segmented } from '../../components/ui/Page'
 import { QueryBoundary } from '../../components/ui/QueryBoundary'
 import { num, ordinal, percent } from '../../design/format'
+import { StatSheet } from './StatSheet'
 
 /**
- * Two to six players, side by side.
+ * Two to six players, side by side, two ways.
+ *
+ * The stat sheet (the default, `StatSheet.tsx`) is the versus view: each player's
+ * own numbers over a span of seasons — box score, EPA, success rate, CPOE, QBR —
+ * optionally narrowed to the games they all played in.
+ *
+ * The percentile view, below, places each player inside his own position cohort.
  *
  * Bars rather than a radar: a radar chart's area is a function of the arbitrary
  * order of its axes, and past two players the shapes overlap into mud. A sorted
@@ -77,6 +84,7 @@ export function ComparePage() {
     .slice(0, MAX_ENTITIES)
 
   const scope = params.get('scope') === 'season' ? 'season' : 'career'
+  const mode = params.get('mode') === 'percentiles' ? 'percentiles' : 'sheet'
 
   const hub0 = usePlayerHub(ids[0])
   const hub1 = usePlayerHub(ids[1])
@@ -101,7 +109,9 @@ export function ComparePage() {
   const season = scope === 'season' ? (seasonParam ?? (seasons.length ? String(seasons[0]) : null)) : 'career'
   // With no season resolved yet there is nothing honest to request, so the
   // percentile calls wait rather than quietly answering for the career.
-  const gate = (id: string | undefined) => (season ? id : undefined)
+  // Nor do they run while the stat sheet is on screen: six requests for a view
+  // nobody is looking at.
+  const gate = (id: string | undefined) => (season && mode === 'percentiles' ? id : undefined)
   const query = { season: season ?? 'career' }
 
   const pct0 = usePlayerPercentiles(gate(ids[0]), query)
@@ -128,12 +138,15 @@ export function ComparePage() {
     setParams(search, { replace: true })
   }
 
-  const set = (key: string, value: string | null) => {
+  const setMany = (changes: Record<string, string | null>) => {
     const search = new URLSearchParams(params)
-    if (value === null) search.delete(key)
-    else search.set(key, value)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) search.delete(key)
+      else search.set(key, value)
+    }
     setParams(search, { replace: true })
   }
+  const set = (key: string, value: string | null) => setMany({ [key]: value })
 
   // Every metric anyone here has, ordered so the ones everybody has come first.
   const union = (() => {
@@ -164,14 +177,14 @@ export function ComparePage() {
       : union
 
   const view = params.get('view') === 'table' ? 'table' : 'bars'
-  const anyLoading = entities.some((entity) => entity.loading)
+  const anyLoading = mode === 'percentiles' && entities.some((entity) => entity.loading)
   const firstError = entities.find((entity) => entity.error)?.error
 
   return (
     <>
       <PageHeader
         title="Compare"
-        meta="Two to six players, on the same cohort percentiles the player pages use."
+        meta="Two to six players side by side: their numbers over any span of seasons, or where each stands in their own position group."
         action={<AddEntity ids={ids} onAdd={(id) => setIds([...ids, id])} />}
       />
 
@@ -204,122 +217,139 @@ export function ComparePage() {
           <Empty>
             {ids.length === 0
               ? 'Add two players to compare them. Every player page has a Compare button that starts here with that player already in.'
-              : 'One more player and the bars have something to sit against.'}
+              : 'One more player and there is something to compare.'}
           </Empty>
         ) : (
           <>
-            <div className="mb-3 flex flex-wrap items-center gap-3">
+            <div className="mb-4 flex">
               <Segmented
-                ariaLabel="Scope"
+                ariaLabel="Comparison view"
                 options={[
-                  { value: 'career', label: 'Career' },
-                  { value: 'season', label: 'Single season' },
+                  { value: 'sheet', label: 'Stat sheet' },
+                  { value: 'percentiles', label: 'Percentiles' },
                 ]}
-                value={scope}
-                onChange={(next) => set('scope', next === 'career' ? null : next)}
-              />
-              {scope === 'season' && seasons.length ? (
-                <label className="text-[12px]">
-                  <span className="mr-1.5 text-[11px] uppercase tracking-[0.04em] text-ink-3">Season</span>
-                  <select
-                    value={season ?? ''}
-                    onChange={(event) => set('season', event.target.value)}
-                    className="rounded-md border border-line bg-raised px-2 py-1 text-[12px]"
-                  >
-                    {seasons.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              <Segmented
-                ariaLabel="How to read the comparison"
-                options={[
-                  { value: 'bars', label: 'Bars' },
-                  { value: 'table', label: 'Table' },
-                ]}
-                value={view}
-                onChange={(next) => set('view', next === 'bars' ? null : next)}
+                value={mode}
+                onChange={(next) => set('mode', next === 'sheet' ? null : next)}
               />
             </div>
-
-            <QueryBoundary
-              isLoading={anyLoading}
-              error={firstError}
-              onRetry={() => {
-                for (const hub of hubs) void hub.refetch()
-                for (const pct of pcts) void pct.refetch()
-              }}
-            >
-              {visible.length === 0 ? (
-                <Empty>
-                  None of these players has a qualified cohort in this scope, so there is nothing to line up.
-                  Try career scope, or a season each of them played.
-                </Empty>
-              ) : (
-                <>
-                  {view === 'bars' ? (
-                    <BarsView entities={entities} rows={visible} />
-                  ) : (
-                    <TableView entities={entities} rows={visible} />
-                  )}
-
-                  <p className="mt-3 text-[11px] leading-4 text-ink-3">
-                    {shared.length} of {union.length}{' '}
-                    {union.length === 1 ? 'metric is' : 'metrics are'} measured for every player here; the
-                    rest show an em dash where a position does not produce that stat. Each percentile is
-                    measured inside that player&rsquo;s own cohort, listed below.
-                  </p>
-
-                  <CohortLegend entities={entities} />
-
-                  <Section
-                    title="Metrics shown"
-                    collapsible
-                    defaultCollapsed
-                    count={`${visible.length} of ${union.length}`}
-                    pageKey="compare"
-                    sectionKey="metrics"
-                  >
-                    <div className="mb-2 flex flex-wrap gap-1">
-                      {union.map((row) => {
-                        const on = visible.some((entry) => entry.metric.id === row.metric.id)
-                        return (
-                          <button
-                            key={row.metric.id}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => {
-                              const current = visible.map((entry) => entry.metric.id)
-                              const next = on
-                                ? current.filter((id) => id !== row.metric.id)
-                                : [...current, row.metric.id]
-                              set('metrics', next.length ? next.join(',') : null)
-                            }}
-                            className={`motion-state rounded border px-1.5 py-0.5 text-[11px] ${
-                              on ? 'border-line-strong text-ink' : 'border-line text-ink-3'
-                            }`}
-                          >
-                            {row.metric.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    {chosen ? (
-                      <button
-                        type="button"
-                        onClick={() => set('metrics', null)}
-                        className="motion-state text-[11px] text-ink-3 hover:text-ink"
+            {mode === 'sheet' ? (
+              <StatSheet ids={ids} params={params} set={setMany} />
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center gap-3">
+                  <Segmented
+                    ariaLabel="Scope"
+                    options={[
+                      { value: 'career', label: 'Career' },
+                      { value: 'season', label: 'Single season' },
+                    ]}
+                    value={scope}
+                    onChange={(next) => set('scope', next === 'career' ? null : next)}
+                  />
+                  {scope === 'season' && seasons.length ? (
+                    <label className="text-[12px]">
+                      <span className="mr-1.5 text-[11px] uppercase tracking-[0.04em] text-ink-3">Season</span>
+                      <select
+                        value={season ?? ''}
+                        onChange={(event) => set('season', event.target.value)}
+                        className="rounded-md border border-line bg-raised px-2 py-1 text-[12px]"
                       >
-                        Back to the metrics they all share
-                      </button>
-                    ) : null}
-                  </Section>
-                </>
-              )}
-            </QueryBoundary>
+                        {seasons.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  <Segmented
+                    ariaLabel="How to read the comparison"
+                    options={[
+                      { value: 'bars', label: 'Bars' },
+                      { value: 'table', label: 'Table' },
+                    ]}
+                    value={view}
+                    onChange={(next) => set('view', next === 'bars' ? null : next)}
+                  />
+                </div>
+
+                <QueryBoundary
+                  isLoading={anyLoading}
+                  error={firstError}
+                  onRetry={() => {
+                    for (const hub of hubs) void hub.refetch()
+                    for (const pct of pcts) void pct.refetch()
+                  }}
+                >
+                  {visible.length === 0 ? (
+                    <Empty>
+                      None of these players has a qualified cohort in this scope, so there is nothing to line up.
+                      Try career scope, or a season each of them played.
+                    </Empty>
+                  ) : (
+                    <>
+                      {view === 'bars' ? (
+                        <BarsView entities={entities} rows={visible} />
+                      ) : (
+                        <TableView entities={entities} rows={visible} />
+                      )}
+
+                      <p className="mt-3 text-[11px] leading-4 text-ink-3">
+                        {shared.length} of {union.length}{' '}
+                        {union.length === 1 ? 'metric is' : 'metrics are'} measured for every player here; the
+                        rest show an em dash where a position does not produce that stat. Each percentile is
+                        measured inside that player&rsquo;s own cohort, listed below.
+                      </p>
+
+                      <CohortLegend entities={entities} />
+
+                      <Section
+                        title="Metrics shown"
+                        collapsible
+                        defaultCollapsed
+                        count={`${visible.length} of ${union.length}`}
+                        pageKey="compare"
+                        sectionKey="metrics"
+                      >
+                        <div className="mb-2 flex flex-wrap gap-1">
+                          {union.map((row) => {
+                            const on = visible.some((entry) => entry.metric.id === row.metric.id)
+                            return (
+                              <button
+                                key={row.metric.id}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => {
+                                  const current = visible.map((entry) => entry.metric.id)
+                                  const next = on
+                                    ? current.filter((id) => id !== row.metric.id)
+                                    : [...current, row.metric.id]
+                                  set('metrics', next.length ? next.join(',') : null)
+                                }}
+                                className={`motion-state rounded border px-1.5 py-0.5 text-[11px] ${
+                                  on ? 'border-line-strong text-ink' : 'border-line text-ink-3'
+                                }`}
+                              >
+                                {row.metric.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        {chosen ? (
+                          <button
+                            type="button"
+                            onClick={() => set('metrics', null)}
+                            className="motion-state text-[11px] text-ink-3 hover:text-ink"
+                          >
+                            Back to the metrics they all share
+                          </button>
+                        ) : null}
+                      </Section>
+                    </>
+                  )}
+                </QueryBoundary>
+              </>
+            )}
           </>
         )}
       </div>

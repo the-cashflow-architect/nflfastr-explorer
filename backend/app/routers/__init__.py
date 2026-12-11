@@ -13,6 +13,7 @@ route wiring.
 from __future__ import annotations
 
 from . import (
+    compare,
     coverage,
     draft,
     games,
@@ -32,4 +33,5 @@ ALL_ROUTERS: tuple = (
     seasons.router,
     leaders.router,
     draft.router,
+    compare.router,
 )

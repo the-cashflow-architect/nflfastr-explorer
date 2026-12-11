@@ -49,6 +49,7 @@ export type LeadersIndex = Ok<'get_leaders_index_api_leaders_get'>
 export type Leaderboard = Ok<'get_leaderboard_api_leaders__category___stat__get'>
 export type DraftIndex = Ok<'get_draft_index_api_draft_get'>
 export type DraftClass = Ok<'get_draft_class_api_draft__year__get'>
+export type PlayerVersus = Ok<'get_player_versus_api_compare_players_get'>
 
 export type PlayerIndexParams = Params<'get_players_api_players_get'>
 export type PlayerGameLogParams = Params<'get_player_gamelog_api_players__gsis_id__gamelog_get'>
@@ -60,6 +61,7 @@ export type GamePlaysParams = Params<'get_game_plays_api_games__game_id__plays_g
 export type LeaderboardParams = Params<'get_leaderboard_api_leaders__category___stat__get'>
 export type StandingsParams = Params<'get_season_standings_api_seasons__season__standings_get'>
 export type TeamIndexParams = Params<'get_team_index_api_teams_get'>
+export type PlayerVersusParams = Params<'get_player_versus_api_compare_players_get'>
 
 /** Reference data changes weekly at most; an hour of cache costs the visitor nothing. */
 const HOUR = 60 * 60 * 1000
@@ -177,6 +179,19 @@ export const usePlayerWinProbability = (gsisId: string | undefined, params: Play
       params ?? {},
       { enabled: !!gsisId, placeholderData: keepPreviousData },
     ),
+  )
+
+/**
+ * The compare page's stat sheet. Changing the span or the games asks for a new
+ * answer; the last one stays up until it arrives, so the table does not blank
+ * between two choices.
+ */
+export const usePlayerVersus = (params: PlayerVersusParams | undefined) =>
+  useReferenceQuery(
+    reference<PlayerVersus>(['player-versus', params], '/api/compare/players', params ?? {}, {
+      enabled: !!params,
+      placeholderData: keepPreviousData,
+    }),
   )
 
 export const usePlayerAdvanced = (gsisId: string | undefined, params?: PlayerAdvancedParams) =>

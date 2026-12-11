@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/compare/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Player Versus */
+        get: operations["get_player_versus_api_compare_players_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coverage": {
         parameters: {
             query?: never;
@@ -2773,6 +2790,40 @@ export interface components {
             /** Stats From */
             stats_from: number;
         };
+        /** SharedGame */
+        SharedGame: {
+            /** Away Score */
+            away_score?: number | null;
+            /** Away Team */
+            away_team: string;
+            /** Game Id */
+            game_id: string;
+            /** Game Type */
+            game_type: string;
+            /** Gameday */
+            gameday?: string | null;
+            /** Home Score */
+            home_score?: number | null;
+            /** Home Team */
+            home_team: string;
+            /** Href */
+            href: string;
+            /** Round */
+            round?: string | null;
+            /** Season */
+            season: number;
+            /** Week */
+            week: number;
+        };
+        /** SharedGames */
+        SharedGames: {
+            /** Count */
+            count: number;
+            /** Games */
+            games: components["schemas"]["SharedGame"][];
+            /** Truncated */
+            truncated: boolean;
+        };
         /** SnapCoverage */
         SnapCoverage: {
             /** Available */
@@ -3390,6 +3441,111 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VersusCell */
+        VersusCell: {
+            /** Per Game */
+            per_game?: number | null;
+            /** Player Id */
+            player_id: string;
+            /** Pooled */
+            pooled?: boolean | null;
+            /** Value */
+            value?: number | null;
+        };
+        /** VersusPlayer */
+        VersusPlayer: {
+            /** Display Name */
+            display_name?: string | null;
+            /** First Season */
+            first_season?: number | null;
+            /** Games */
+            games: number;
+            /** Gsis Id */
+            gsis_id: string;
+            /** Headshot */
+            headshot?: string | null;
+            /** Href */
+            href: string;
+            /** Last Season */
+            last_season?: number | null;
+            /** Latest Team */
+            latest_team?: string | null;
+            /** Position */
+            position?: string | null;
+            /** Position Group */
+            position_group?: string | null;
+            record?: components["schemas"]["app__routers__compare__Record"] | null;
+            /** Seasons */
+            seasons: number;
+            /** Teams */
+            teams: string[];
+        };
+        /** VersusResponse */
+        VersusResponse: {
+            /** Notes */
+            notes: string[];
+            /** Players */
+            players: components["schemas"]["VersusPlayer"][];
+            /** Sections */
+            sections: components["schemas"]["VersusSection"][];
+            shared_games?: components["schemas"]["SharedGames"] | null;
+            span: components["schemas"]["VersusSpan"];
+        };
+        /** VersusRow */
+        VersusRow: {
+            /** Computed By Us */
+            computed_by_us: boolean;
+            /** Decimals */
+            decimals: number;
+            /** Definition */
+            definition?: string | null;
+            /** First Season */
+            first_season?: number | null;
+            /** Formula */
+            formula?: string | null;
+            /** Higher Is Better */
+            higher_is_better: boolean;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Per Game */
+            per_game: boolean;
+            /** Unit */
+            unit: string;
+            /** Values */
+            values: components["schemas"]["VersusCell"][];
+            /** Window Note */
+            window_note?: string | null;
+        };
+        /** VersusSection */
+        VersusSection: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Rows */
+            rows: components["schemas"]["VersusRow"][];
+        };
+        /** VersusSpan */
+        VersusSpan: {
+            /** Available First */
+            available_first: number;
+            /** Available Last */
+            available_last?: number | null;
+            /** Career First */
+            career_first?: number | null;
+            /** Career Last */
+            career_last?: number | null;
+            /** First */
+            first: number;
+            /** Games */
+            games: string;
+            /** Last */
+            last: number;
+            /** Shared */
+            shared: boolean;
+        };
         /** WeekGame */
         WeekGame: {
             /** Ats Result */
@@ -3698,6 +3854,15 @@ export interface components {
             /** Why */
             why: string;
         };
+        /** Record */
+        app__routers__compare__Record: {
+            /** Losses */
+            losses: number;
+            /** Ties */
+            ties: number;
+            /** Wins */
+            wins: number;
+        };
         /** DraftPick */
         app__routers__draft__DraftPick: {
             /** Age */
@@ -3984,6 +4149,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_player_versus_api_compare_players_get: {
+        parameters: {
+            query: {
+                /** @description Two to six gsis ids, comma separated. */
+                ids: string;
+                /** @description First season of the span; omit for the players' earliest. */
+                first?: number | null;
+                /** @description Last season of the span; omit for the players' latest. */
+                last?: number | null;
+                /** @description Regular season, playoffs, or both. */
+                games?: string;
+                /** @description Only games every player on the sheet appeared in. */
+                shared?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_coverage_api_coverage_get: {
         parameters: {
             query?: never;

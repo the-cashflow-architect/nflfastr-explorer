@@ -9020,6 +9020,119 @@
         "title": "SeasonWindows",
         "type": "object"
       },
+      "SharedGame": {
+        "properties": {
+          "away_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Score"
+          },
+          "away_team": {
+            "title": "Away Team",
+            "type": "string"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "game_type": {
+            "title": "Game Type",
+            "type": "string"
+          },
+          "gameday": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gameday"
+          },
+          "home_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Score"
+          },
+          "home_team": {
+            "title": "Home Team",
+            "type": "string"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "season": {
+            "title": "Season",
+            "type": "integer"
+          },
+          "week": {
+            "title": "Week",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "href",
+          "season",
+          "week",
+          "game_type",
+          "home_team",
+          "away_team"
+        ],
+        "title": "SharedGame",
+        "type": "object"
+      },
+      "SharedGames": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/SharedGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count",
+          "games",
+          "truncated"
+        ],
+        "title": "SharedGames",
+        "type": "object"
+      },
       "SnapCoverage": {
         "properties": {
           "available": {
@@ -11376,6 +11489,408 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VersusCell": {
+        "properties": {
+          "per_game": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Game"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "pooled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pooled"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "player_id"
+        ],
+        "title": "VersusCell",
+        "type": "object"
+      },
+      "VersusPlayer": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "first_season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Season"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "gsis_id": {
+            "title": "Gsis Id",
+            "type": "string"
+          },
+          "headshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headshot"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "last_season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Season"
+          },
+          "latest_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Team"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "position_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Group"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__routers__compare__Record"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seasons": {
+            "title": "Seasons",
+            "type": "integer"
+          },
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gsis_id",
+          "href",
+          "teams",
+          "seasons",
+          "games"
+        ],
+        "title": "VersusPlayer",
+        "type": "object"
+      },
+      "VersusResponse": {
+        "properties": {
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/VersusPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/VersusSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "shared_games": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedGames"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "span": {
+            "$ref": "#/components/schemas/VersusSpan"
+          }
+        },
+        "required": [
+          "players",
+          "span",
+          "sections",
+          "notes"
+        ],
+        "title": "VersusResponse",
+        "type": "object"
+      },
+      "VersusRow": {
+        "properties": {
+          "computed_by_us": {
+            "title": "Computed By Us",
+            "type": "boolean"
+          },
+          "decimals": {
+            "title": "Decimals",
+            "type": "integer"
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition"
+          },
+          "first_season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Season"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "higher_is_better": {
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "per_game": {
+            "title": "Per Game",
+            "type": "boolean"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/VersusCell"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "window_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Note"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "decimals",
+          "higher_is_better",
+          "per_game",
+          "computed_by_us",
+          "values"
+        ],
+        "title": "VersusRow",
+        "type": "object"
+      },
+      "VersusSection": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/VersusRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "rows"
+        ],
+        "title": "VersusSection",
+        "type": "object"
+      },
+      "VersusSpan": {
+        "properties": {
+          "available_first": {
+            "title": "Available First",
+            "type": "integer"
+          },
+          "available_last": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Last"
+          },
+          "career_first": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career First"
+          },
+          "career_last": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Last"
+          },
+          "first": {
+            "title": "First",
+            "type": "integer"
+          },
+          "games": {
+            "title": "Games",
+            "type": "string"
+          },
+          "last": {
+            "title": "Last",
+            "type": "integer"
+          },
+          "shared": {
+            "title": "Shared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "games",
+          "shared",
+          "available_first"
+        ],
+        "title": "VersusSpan",
+        "type": "object"
+      },
       "WeekGame": {
         "properties": {
           "ats_result": {
@@ -12543,6 +13058,29 @@
         "title": "WpUnavailable",
         "type": "object"
       },
+      "app__routers__compare__Record": {
+        "properties": {
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wins",
+          "losses",
+          "ties"
+        ],
+        "title": "Record",
+        "type": "object"
+      },
       "app__routers__draft__DraftPick": {
         "properties": {
           "age": {
@@ -13686,6 +14224,111 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/compare/players": {
+      "get": {
+        "operationId": "get_player_versus_api_compare_players_get",
+        "parameters": [
+          {
+            "description": "Two to six gsis ids, comma separated.",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "description": "Two to six gsis ids, comma separated.",
+              "title": "Ids",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First season of the span; omit for the players' earliest.",
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First season of the span; omit for the players' earliest.",
+              "title": "First"
+            }
+          },
+          {
+            "description": "Last season of the span; omit for the players' latest.",
+            "in": "query",
+            "name": "last",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last season of the span; omit for the players' latest.",
+              "title": "Last"
+            }
+          },
+          {
+            "description": "Regular season, playoffs, or both.",
+            "in": "query",
+            "name": "games",
+            "required": false,
+            "schema": {
+              "default": "reg",
+              "description": "Regular season, playoffs, or both.",
+              "pattern": "^(reg|post|all)$",
+              "title": "Games",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only games every player on the sheet appeared in.",
+            "in": "query",
+            "name": "shared",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only games every player on the sheet appeared in.",
+              "title": "Shared",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Player Versus",
+        "tags": [
+          "compare"
+        ]
+      }
+    },
     "/api/coverage": {
       "get": {
         "operationId": "get_coverage_api_coverage_get",

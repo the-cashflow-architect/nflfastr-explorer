@@ -634,7 +634,16 @@ action in the header; the sub-nav itself is neutral.
 **Blocks, top to bottom:**
 
 - Entity chips with add/remove, players or teams (not mixed)
-- Scope bar: season, career, or a season range
+- View toggle: **Stat sheet** (default, added Dec 2026) or **Percentiles**
+- Stat sheet — the versus view: each player's own numbers over a chosen span of seasons
+  (default: their careers), regular season / playoffs / both, totals or per game, and
+  optionally only the games every player on the sheet appeared in (with each one's team
+  record in those games and a linked list of the games). Box score, EPA per play, total
+  EPA, success rate, CPOE (nflfastR and Next Gen) and ESPN QBR, each on its own window
+  (a row whose metric starts after the span says "from {season}"). Counts are summed and
+  rates computed from the sums; QBR across more than one season or game is weighted by
+  action plays and marked computed-by-us. The leading value is bold, never coloured.
+- Percentiles scope bar: season or career
 - Percentile bars view (default): one row per metric, one bar segment per entity, median tick, entity legend using neutral tints not team colors
 - Table view toggle: the same numbers as a plain comparison table
 - Metric set selector: position-appropriate presets plus a custom picker
@@ -1091,6 +1100,19 @@ Multi-entity comparison.
 
 
 *Notes:* Maximum six entities, enforced server-side. Percentiles come from the same cohort logic as the player percentile endpoint so the two surfaces never disagree.
+
+
+#### `GET /api/compare/players`
+
+The stat sheet behind `/compare` (`app/repo/versus.py`). Shipped in place of the
+`/api/compare` design above, which was never built; the percentile view assembles
+itself from the per-player percentile endpoint instead.
+
+*Request:* ?ids=<2–6 gsis ids, comma separated>&first=&last=&games=reg|post|all&shared=true|false
+
+*Response:* { players: [{ gsis_id, display_name, href, position, teams, seasons, first_season, last_season, games, record? }], span: { first, last, games, shared, available_first, available_last, career_first, career_last }, sections: [{ id, label, rows: [{ id, label, unit, decimals, higher_is_better, per_game, computed_by_us, formula?, definition?, first_season?, window_note?, values: [{ player_id, value, per_game?, pooled? }] }] }], notes: [], shared_games?: { count, games, truncated } }
+
+*Notes:* A section nobody on the sheet has volume in, and a row nobody has a value for, are omitted. With `shared`, box and EPA figures are matched game by game; Next Gen Stats and QBR, published per week, are matched on regular-season weeks only, and a note says so when a playoff meeting is in the set.
 
 
 #### `GET /api/glossary`

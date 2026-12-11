@@ -77,6 +77,12 @@ const ROUTES = [
   ['draft-class', '/draft/2017'],
   ['finder', '/finder'],
   ['compare', '/compare?players=00-0000000,00-0000005'],
+  // The stat sheet, narrowed: a span, per game, the playoffs, and the games both
+  // played in — which the fixture players never share, so an honest sentence.
+  ['compare-span-per-game', '/compare?players=00-0000000,00-0000005,00-0000002&from=2024&to=2024&per=game'],
+  ['compare-playoffs', '/compare?players=00-0000000,00-0000005&games=post'],
+  ['compare-shared', '/compare?players=00-0000000,00-0000005&shared=1&games=all'],
+  ['compare-percentiles', '/compare?players=00-0000000,00-0000005&mode=percentiles'],
   ['glossary', '/glossary'],
   ['about-data', '/about/data'],
   ['about-privacy', '/about/privacy'],

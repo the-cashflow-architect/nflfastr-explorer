@@ -273,6 +273,26 @@ function FormulasSection({
       formula:
         'Standard (non-PPR) scoring, computed by us from raw counting stats: 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 point per 10 rushing or receiving yards, 6 per rushing or receiving touchdown. PPR adds 1 point per reception and Half-PPR adds 0.5; the format is chosen once per visitor and used everywhere fantasy points appear.',
     },
+    {
+      id: 'passer-rating',
+      label: 'Passer rating (Compare)',
+      formula:
+        "The NFL's passer rating formula, applied to the completions, attempts, yards, touchdowns and interceptions summed over the span being compared — never an average of season ratings.",
+    },
+    {
+      id: 'any-a',
+      label: 'Adjusted net yards per attempt (Compare)',
+      formula:
+        '(passing yards + 20 × touchdowns − 45 × interceptions − sack yards) ÷ (attempts + sacks), from the counts summed over the span being compared.',
+    },
+    {
+      id: 'qbr-pooled',
+      label: 'Total QBR across a span (Compare)',
+      formula:
+        "ESPN publishes Total QBR one season, or one game, at a time. Where a comparison spans more than one, each published figure is weighted by its action plays: SUM(QBR × plays) ÷ SUM(plays). A single season is ESPN's own number, unchanged.",
+      limitation:
+        "QBR is not a linear average of its parts, so ESPN's own figure for the same span would differ. The weighted number is marked wherever it appears.",
+    },
   ]
 
   return (
